@@ -10,13 +10,15 @@ class Notification extends Model
     use HasFactory;
 
     protected $fillable = [
-        'scholar_id',
         'type',
-        'subject',
+        'subject', 
         'message',
+        'recipients',
         'status',
         'sent_at',
-        'recipients'
+        'error_message',
+        'success_count',
+        'failed_count'
     ];
 
     protected $casts = [
@@ -24,16 +26,17 @@ class Notification extends Model
         'sent_at' => 'datetime'
     ];
 
-    // Relationships
-    public function scholar()
-    {
-        return $this->belongsTo(Scholar::class);
-    }
+    // Remove scholar relationship since notifications are now bulk, not per-scholar
 
     // Scopes
-    public function scopePending($query)
+    public function scopeDraft($query)
     {
-        return $query->where('status', 'pending');
+        return $query->where('status', 'draft');
+    }
+
+    public function scopeSending($query)
+    {
+        return $query->where('status', 'sending');
     }
 
     public function scopeSent($query)
@@ -47,16 +50,31 @@ class Notification extends Model
     }
 
     // Methods
-    public function markAsSent()
+    public function markAsSent($successCount = 0, $failedCount = 0)
     {
-        $this->status = 'sent';
-        $this->sent_at = now();
-        $this->save();
+        $this->update([
+            'status' => 'sent',
+            'sent_at' => now(),
+            'success_count' => $successCount,
+            'failed_count' => $failedCount
+        ]);
     }
 
-    public function markAsFailed()
+    public function markAsFailed($errorMessage = null)
     {
-        $this->status = 'failed';
-        $this->save();
+        $this->update([
+            'status' => 'failed',
+            'error_message' => $errorMessage
+        ]);
+    }
+
+    // Get scholars who received this notification
+    public function getScholarsAttribute()
+    {
+        if (empty($this->recipients)) {
+            return collect();
+        }
+        
+        return Scholar::whereIn('id', $this->recipients)->get();
     }
 }

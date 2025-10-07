@@ -3,62 +3,405 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\Notification;
+use App\Models\Scholar;
+use App\Services\UnifiedSMSService;
+use App\Services\SendGridEmailService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Log;
 
 class NotificationController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Display a listing of notifications
      */
     public function index()
     {
-        //
+        // Removed with('scholar') since notifications now store recipients array instead of single scholar relation
+        $notifications = Notification::orderBy('created_at', 'desc')
+            ->paginate(15);
+            
+        return view('notifications.index', compact('notifications'));
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Show the form for creating a new notification
      */
     public function create()
     {
-        //
+        $scholars = Scholar::where('status', 'active')->get();
+        return view('notifications.create', compact('scholars'));
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Store a newly created notification and send it
      */
     public function store(Request $request)
     {
-        //
+        $request->validate([
+            'type' => 'required|in:email,sms,both',
+            'subject' => 'required|string|max:255',
+            'message' => 'required|string',
+            'recipients' => 'required|array',
+            'recipients.*' => 'exists:scholars,id',
+            'send_immediately' => 'boolean'
+        ]);
+
+        $notification = Notification::create([
+            'type' => $request->type,
+            'subject' => $request->subject,
+            'message' => $request->message,
+            'recipients' => $request->recipients,
+            'status' => $request->send_immediately ? 'sending' : 'draft'
+        ]);
+
+        if ($request->send_immediately) {
+            $this->sendNotification($notification);
+        }
+
+        return redirect()->route('notifications.create')
+            ->with('success', 'Notification created and sent successfully!');
     }
 
     /**
-     * Display the specified resource.
+     * Send notification via SendGrid
      */
-    public function show(string $id)
+    public function sendNotification(Notification $notification)
     {
-        //
+        try {
+            $scholars = Scholar::whereIn('id', $notification->recipients)->get();
+            $emailStats = ['success_count' => 0, 'failed_count' => 0];
+            $smsStats = ['success_count' => 0, 'failed_count' => 0];
+            
+            if ($notification->type === 'email' || $notification->type === 'both') {
+                $emailStats = $this->sendEmailNotification($notification, $scholars);
+            }
+            
+            if ($notification->type === 'sms' || $notification->type === 'both') {
+                $smsStats = $this->sendSMSNotification($notification, $scholars);
+            }
+            $totalSuccess = $emailStats['success_count'] + $smsStats['success_count'];
+            $totalFailed  = $emailStats['failed_count'] + $smsStats['failed_count'];
+
+            $finalStatus = $totalSuccess > 0 ? 'sent' : 'failed';
+
+            $notification->update([
+                'status' => $finalStatus,
+                'sent_at' => now(),
+                'success_count' => $totalSuccess,
+                'failed_count' => $totalFailed
+            ]);
+            
+        } catch (\Exception $e) {
+            $notification->update(['status' => 'failed']);
+            throw $e;
+        }
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Send email via SendGrid
      */
-    public function edit(string $id)
+    private function sendEmailNotification(Notification $notification, $scholars)
     {
-        //
+        $emailService = new SendGridEmailService();
+        
+        // Create HTML template
+        $htmlContent = view('emails.notification', [
+            'subject' => $notification->subject,
+            'message' => $notification->message,
+            'app_name' => config('app.name')
+        ])->render();
+        
+        $successCount = 0;
+        $failCount = 0;
+        
+        // Send to each scholar individually
+        foreach ($scholars as $scholar) {
+            if ($scholar->email) {
+                $result = $emailService->sendEmail(
+                    $scholar->email,
+                    $notification->subject,
+                    $htmlContent
+                );
+                
+                if ($result['success']) {
+                    $successCount++;
+                } else {
+                    $failCount++;
+                }
+            }
+        }
+        
+        // Log results
+        Log::info("Email notification processed", [
+            'notification_id' => $notification->id,
+            'success' => $successCount,
+            'failed' => $failCount,
+            'total' => count($scholars)
+        ]);
+        
+        return [
+            'success_count' => $successCount,
+            'failed_count'  => $failCount,
+        ];
+    }
+
+    /**
+     * Send SMS notification via Unified SMS Service
+     */
+    private function sendSMSNotification(Notification $notification, $scholars)
+    {
+        $smsService = new UnifiedSMSService();
+        $phoneNumbers = [];
+        
+        // Collect all valid phone numbers
+        foreach ($scholars as $scholar) {
+            if ($scholar->contact_number || $scholar->phone) {
+                $phone = $scholar->contact_number ?: $scholar->phone;
+                if ($phone) {
+                    $phoneNumbers[] = $phone;
+                }
+            }
+        }
+        
+        if (empty($phoneNumbers)) {
+            Log::warning('SMS notification skipped - no valid phone numbers', [
+                'notification_id' => $notification->id
+            ]);
+            return [
+                'success_count' => 0,
+                'failed_count' => 0,
+            ];
+        }
+        
+        // Create SMS message with subject
+        $smsMessage = $notification->subject . "\n\n" . $notification->message . "\n\n- ScholarStreet";
+        
+        // Send SMS to each recipient individually
+        $successCount = 0;
+        $failCount = 0;
+        
+        foreach ($phoneNumbers as $phone) {
+            $result = $smsService->sendSMS($phone, $smsMessage);
+            if ($result['success']) {
+                $successCount++;
+            } else {
+                $failCount++;
+            }
+        }
+        
+        // Log the results
+        \Illuminate\Support\Facades\Log::info("SMS Notification Results", [
+            'notification_id' => $notification->id,
+            'total_recipients' => count($phoneNumbers),
+            'successful' => $successCount,
+            'failed' => $failCount,
+            'provider' => $smsService->getProvider()
+        ]);
+        
+        return [
+            'success_count' => $successCount,
+            'failed_count' => $failCount,
+        ];
+    }
+
+    /**
+     * Display the specified notification
+     */
+    public function show(Notification $notification)
+    {
+        return view('notifications.show', compact('notification'));
+    }
+
+    /**
+     * Delete notification
+     */
+    public function destroy(Notification $notification)
+    {
+        $notification->delete();
+        return redirect()->route('notifications.index')
+            ->with('success', 'Notification deleted successfully!');
+    }
+
+    /**
+     * Send quick announcement to all active scholars
+     */
+    public function quickAnnouncement(Request $request)
+    {
+        $request->validate([
+            'subject' => 'required|string|max:255',
+            'message' => 'required|string',
+            'type' => 'in:email,sms',
+            'recipients' => 'required|string',
+            'scholar_ids' => 'nullable|array',
+            'scholar_ids.*' => 'exists:scholars,id',
+            'scholarship_type_ids' => 'nullable|array',
+            'scholarship_type_ids.*' => 'exists:scholarship_types,id',
+            'scholarship_status_filter' => 'nullable|in:active,graduated,inactive,all'
+        ]);
+
+        // Determine which scholars to send to based on recipient type
+        $recipientIds = $this->getRecipientIds($request);
+        
+        if (empty($recipientIds)) {
+            return back()->with('error', 'No scholars matched your selection criteria.');
+        }
+        
+        $notification = Notification::create([
+            'type' => $request->type ?? 'email',
+            'subject' => $request->subject,
+            'message' => $request->message,
+            'recipients' => $recipientIds,
+            'status' => 'sending'
+        ]);
+
+        try {
+            $this->sendNotification($notification);
+            $count = count($recipientIds);
+            return back()->with('success', "Announcement sent to {$count} scholar(s)!");
+        } catch (\Exception $e) {
+            return back()->with('error', 'Failed to send announcement: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Get recipient IDs based on selection criteria
+     */
+    private function getRecipientIds(Request $request)
+    {
+        $recipientType = $request->input('recipients');
+        
+        switch ($recipientType) {
+            case 'all_active':
+                return Scholar::where('status', 'active')->pluck('id')->toArray();
+                
+            case 'all_graduated':
+                return Scholar::where('status', 'graduated')->pluck('id')->toArray();
+                
+            case 'all_inactive':
+                return Scholar::where('status', 'inactive')->pluck('id')->toArray();
+                
+            case 'all_scholars':
+                return Scholar::pluck('id')->toArray();
+                
+            case 'by_scholarship':
+                $typeIds = $request->input('scholarship_type_ids', []);
+                $statusFilter = $request->input('scholarship_status_filter', 'active');
+                
+                $query = Scholar::whereIn('scholarship_type_id', $typeIds);
+                
+                if ($statusFilter !== 'all') {
+                    $query->where('status', $statusFilter);
+                }
+                
+                return $query->pluck('id')->toArray();
+                
+            case 'specific':
+                return $request->input('scholar_ids', []);
+                
+            default:
+                // Default to all active scholars
+                return Scholar::where('status', 'active')->pluck('id')->toArray();
+        }
+    }
+
+    /**
+     * Send SMS announcement specifically
+     */
+    public function quickSMSAnnouncement(Request $request)
+    {
+        $request->validate([
+            'subject' => 'required|string|max:100', // SMS subject should be shorter
+            'message' => 'required|string|max:800', // SMS has character limits
+            'recipients' => 'required|string',
+            'scholar_ids' => 'nullable|array',
+            'scholar_ids.*' => 'exists:scholars,id',
+            'scholarship_type_ids' => 'nullable|array',
+            'scholarship_type_ids.*' => 'exists:scholarship_types,id',
+            'scholarship_status_filter' => 'nullable|in:active,graduated,inactive,all'
+        ]);
+
+        // Use the same recipient selection logic
+        $recipientIds = $this->getRecipientIds($request);
+        
+        if (empty($recipientIds)) {
+            return back()->with('error', 'No scholars matched your selection criteria.');
+        }
+        
+        $notification = Notification::create([
+            'type' => 'sms',
+            'subject' => $request->subject,
+            'message' => $request->message,
+            'recipients' => $recipientIds,
+            'status' => 'sending'
+        ]);
+
+        try {
+            $this->sendNotification($notification);
+            $count = count($recipientIds);
+            return back()->with('success', "SMS announcement sent to {$count} scholar(s)!");
+        } catch (\Exception $e) {
+            return back()->with('error', 'Failed to send SMS: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Check SMS balance (Unified - shows available providers)
+     */
+    public function checkSMSBalance()
+    {
+        $smsService = new UnifiedSMSService();
+        $provider = $smsService->getProvider();
+        
+        return response()->json([
+            'provider' => $provider,
+            'message' => $provider === 'android' 
+                ? 'Using Android SMS Gateway (FREE)' 
+                : 'Using Semaphore SMS (₱2.50/message)',
+            'balance' => $provider === 'android' ? 'Unlimited' : 'Check Semaphore portal'
+        ]);
+    }
+
+    /**
+     * Get recipients for a notification
+     */
+    public function getRecipients(Notification $notification)
+    {
+        // Get the recipient IDs from the notification
+        $recipientIds = $notification->recipients;
+        
+        if (empty($recipientIds) || !is_array($recipientIds)) {
+            return response()->json([
+                'recipients' => []
+            ]);
+        }
+        
+        // Fetch the scholars with their details
+        $recipients = Scholar::whereIn('id', $recipientIds)
+            ->with('scholarshipType')
+            ->get()
+            ->map(function ($scholar) {
+                return [
+                    'id' => $scholar->id,
+                    'name' => $scholar->first_name . ' ' . $scholar->last_name,
+                    'email' => $scholar->email,
+                    'phone' => $scholar->contact_number ?? $scholar->phone,
+                    'student_id' => $scholar->student_id,
+                    'status' => $scholar->status,
+                    'scholarship_type' => optional($scholar->scholarshipType)->name
+                ];
+            });
+        
+        return response()->json([
+            'recipients' => $recipients
+        ]);
     }
 
     /**
      * Update the specified resource in storage.
      */
     public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
     {
         //
     }

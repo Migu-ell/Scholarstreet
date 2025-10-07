@@ -15,17 +15,16 @@ return new class extends Migration
             $table->string('last_name');
             $table->string('middle_name')->nullable();
             $table->string('email');
-            $table->string('phone');
+            $table->string('contact_number'); // Changed from 'phone' to match your form
+            $table->text('address')->nullable();
             $table->string('course');
             $table->integer('year_level');
             $table->string('scholarship_type');
             $table->decimal('scholarship_amount', 10, 2);
-            $table->string('profile_picture')->nullable();
-            $table->enum('status', ['active', 'graduated', 'suspended'])->default('active');
+            $table->enum('status', ['active', 'graduated', 'suspended', 'inactive'])->default('active');
             $table->date('start_date');
             $table->date('end_date')->nullable();
-            $table->json('requirements_status')->nullable();
-            $table->text('notes')->nullable();
+            $table->text('notes')->nullable(); // For admin notes about hard copy documents received
             $table->timestamps();
         });
     }

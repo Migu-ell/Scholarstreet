@@ -1,168 +1,117 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>{{ $scholar->full_name }} - ScholarStreet</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 40px; background: #f5f5f5; }
-        .header { background: #2563eb; color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
-        .content { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .btn { background: #2563eb; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block; margin-right: 10px; }
-        .btn:hover { background: #1d4ed8; }
-        .btn-secondary { background: #6b7280; }
-        .btn-secondary:hover { background: #4b5563; }
-        .btn-success { background: #059669; }
-        .btn-success:hover { background: #047857; }
-        .btn-danger { background: #dc2626; }
-        .btn-danger:hover { background: #b91c1c; }
-        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin: 20px 0; }
-        .info-section { background: #f9fafb; padding: 20px; border-radius: 8px; border-left: 4px solid #2563eb; }
-        .info-label { font-weight: bold; color: #374151; margin-bottom: 5px; }
-        .info-value { color: #1f2937; margin-bottom: 15px; }
-        .status-active { color: #059669; font-weight: bold; }
-        .status-graduated { color: #2563eb; font-weight: bold; }
-        .status-suspended { color: #dc2626; font-weight: bold; }
-        .requirements { background: #fef3c7; padding: 20px; border-radius: 8px; margin: 20px 0; }
-        .requirement-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e5e7eb; }
-        .requirement-item:last-child { border-bottom: none; }
-        .requirement-status { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; }
-        .status-pending { background: #fef3c7; color: #92400e; }
-        .status-submitted { background: #dbeafe; color: #1e40af; }
-        .status-verified { background: #d1fae5; color: #065f46; }
-        .status-missing { background: #fee2e2; color: #991b1b; }
-    </style>
-</head>
-<body>
-    <div class="header">
-        <h1>👤 {{ $scholar->full_name }}</h1>
-        <p>Scholar Details - {{ $scholar->scholarship_type }}</p>
-        <p>Status: <span class="status-{{ $scholar->status }}">{{ ucfirst($scholar->status) }}</span></p>
+@extends('layouts.admin')
+
+@section('title', $scholar->full_name . ' - Scholar Details')
+
+@section('content')
+    <div class="bg-blue-600 text-white rounded-lg p-6 mb-6 shadow-sm">
+        <h1 class="text-2xl font-semibold flex items-center gap-2">👤 {{ $scholar->full_name }}</h1>
+    <p class="text-blue-100">Scholar Details - {{ optional($scholar->scholarshipType)->name ?? 'N/A' }}</p>
+        <p class="mt-2 text-sm">Status: <span class="font-semibold @if($scholar->status=='active') text-green-200 @elseif($scholar->status=='graduated') text-white @elseif($scholar->status=='suspended') text-yellow-200 @endif">{{ ucfirst($scholar->status) }}</span></p>
     </div>
-    
-    <div class="content">
+
+    <div class="bg-white rounded-lg p-6 shadow-sm">
         <!-- Action Buttons -->
-        <div style="margin-bottom: 30px;">
-            <a href="{{ route('scholars.index') }}" class="btn btn-secondary">← Back to Scholars</a>
-            <a href="{{ route('scholars.edit', $scholar) }}" class="btn">✏️ Edit Scholar</a>
+        <div class="flex flex-wrap gap-3 mb-8">
+            <a href="{{ route('scholars.index') }}" class="inline-flex items-center gap-1 bg-gray-600 hover:bg-gray-700 text-white text-sm font-medium px-4 py-2 rounded-md">📋 All Scholars</a>
+            <a href="{{ route('scholars.edit', $scholar) }}" class="inline-flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-md">✏️ Edit Scholar</a>
+            <a href="{{ route('notifications.create') }}" class="inline-flex items-center gap-1 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium px-4 py-2 rounded-md">📧 Send Notification</a>
             @if($scholar->status == 'active')
-                <form action="{{ route('scholars.graduate', $scholar) }}" method="POST" style="display: inline;" onsubmit="return confirm('Mark this scholar as graduated?')">
+                <form action="{{ route('scholars.graduate', $scholar) }}" method="POST" onsubmit="return confirm('Mark this scholar as graduated?')">
                     @csrf
                     @method('PATCH')
-                    <button type="submit" class="btn btn-success">🎓 Mark as Graduated</button>
+                    <button type="submit" class="inline-flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white text-sm font-medium px-4 py-2 rounded-md">🎓 Mark as Graduated</button>
                 </form>
             @endif
+            <form action="{{ route('scholars.destroy', $scholar) }}" method="POST" onsubmit="return confirm('Delete this scholar? This cannot be undone.')">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="inline-flex items-center gap-1 bg-red-600 hover:bg-red-700 text-white text-sm font-medium px-4 py-2 rounded-md">🗑️ Delete Scholar</button>
+            </form>
         </div>
 
         <!-- Scholar Information Grid -->
-        <div class="info-grid">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
             <!-- Personal Information -->
-            <div class="info-section">
-                <h3>👤 Personal Information</h3>
-                <div class="info-label">Full Name</div>
-                <div class="info-value">{{ $scholar->full_name }}</div>
-                
-                <div class="info-label">Student ID</div>
-                <div class="info-value">{{ $scholar->student_id }}</div>
-                
-                <div class="info-label">Email Address</div>
-                <div class="info-value">{{ $scholar->email }}</div>
-                
-                <div class="info-label">Phone Number</div>
-                <div class="info-value">{{ $scholar->phone }}</div>
+            <div class="bg-gray-50 p-5 rounded-lg border-l-4 border-blue-600">
+                <h3 class="font-semibold text-lg mb-4 flex items-center gap-2">👤 Personal Information</h3>
+                <div class="text-sm text-gray-600 mb-2 font-semibold">Full Name</div>
+                <div class="mb-4">{{ $scholar->full_name }}</div>
+                <div class="text-sm text-gray-600 mb-2 font-semibold">Student ID</div>
+                <div class="mb-4">{{ $scholar->student_id }}</div>
+                <div class="text-sm text-gray-600 mb-2 font-semibold">Email Address</div>
+                <div class="mb-4">{{ $scholar->email }}</div>
+                <div class="text-sm text-gray-600 mb-2 font-semibold">Phone Number</div>
+                <div class="mb-2">{{ $scholar->contact_number ?? 'N/A' }}</div>
             </div>
 
             <!-- Academic Information -->
-            <div class="info-section">
-                <h3>📚 Academic Information</h3>
-                <div class="info-label">Course/Program</div>
-                <div class="info-value">{{ $scholar->course }}</div>
-                
-                <div class="info-label">Year Level</div>
-                <div class="info-value">{{ $scholar->year_level }}{{ $scholar->year_level == 1 ? 'st' : ($scholar->year_level == 2 ? 'nd' : ($scholar->year_level == 3 ? 'rd' : 'th')) }} Year</div>
-                
-                <div class="info-label">Start Date</div>
-                <div class="info-value">{{ $scholar->start_date->format('F j, Y') }}</div>
-                
+            <div class="bg-gray-50 p-5 rounded-lg border-l-4 border-blue-600">
+                <h3 class="font-semibold text-lg mb-4 flex items-center gap-2">📚 Academic Information</h3>
+                <div class="text-sm text-gray-600 mb-2 font-semibold">Course/Program</div>
+                <div class="mb-4">{{ $scholar->course }}</div>
+                <div class="text-sm text-gray-600 mb-2 font-semibold">Year Level</div>
+                <div class="mb-4">{{ $scholar->year_level }}{{ $scholar->year_level == 1 ? 'st' : ($scholar->year_level == 2 ? 'nd' : ($scholar->year_level == 3 ? 'rd' : 'th')) }} Year</div>
+                <div class="text-sm text-gray-600 mb-2 font-semibold">Start Date</div>
+                <div class="mb-4">{{ $scholar->start_date->format('F j, Y') }}</div>
                 @if($scholar->end_date)
-                <div class="info-label">End Date</div>
-                <div class="info-value">{{ $scholar->end_date->format('F j, Y') }}</div>
+                    <div class="text-sm text-gray-600 mb-2 font-semibold">End Date</div>
+                    <div class="mb-2">{{ $scholar->end_date->format('F j, Y') }}</div>
                 @endif
             </div>
         </div>
 
         <!-- Scholarship Information -->
-        <div class="info-section" style="margin: 20px 0;">
-            <h3>🎓 Scholarship Information</h3>
-            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px;">
+        <div class="bg-gray-50 p-6 rounded-lg border-l-4 border-blue-600 mb-10">
+            <h3 class="font-semibold text-lg mb-4 flex items-center gap-2">🎓 Scholarship Information</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                    <div class="info-label">Scholarship Type</div>
-                    <div class="info-value">{{ $scholar->scholarship_type }}</div>
+                    <div class="text-sm text-gray-600 mb-1 font-semibold">Scholarship Type</div>
+                    <div>{{ optional($scholar->scholarshipType)->name ?? 'N/A' }}</div>
                 </div>
                 <div>
-                    <div class="info-label">Amount</div>
-                    <div class="info-value" style="font-size: 18px; font-weight: bold; color: #059669;">₱{{ number_format($scholar->scholarship_amount, 2) }}</div>
+                    <div class="text-sm text-gray-600 mb-1 font-semibold">Amount</div>
+                    <div class="text-lg font-bold text-green-600">₱{{ number_format($scholar->scholarship_amount, 2) }}</div>
                 </div>
                 <div>
-                    <div class="info-label">Status</div>
-                    <div class="info-value status-{{ $scholar->status }}">{{ ucfirst($scholar->status) }}</div>
+                    <div class="text-sm text-gray-600 mb-1 font-semibold">Status</div>
+                    <div class="font-semibold @if($scholar->status=='active') text-green-600 @elseif($scholar->status=='graduated') text-blue-600 @elseif($scholar->status=='suspended') text-yellow-600 @endif">{{ ucfirst($scholar->status) }}</div>
                 </div>
             </div>
         </div>
 
-        <!-- Requirements Status -->
-        <div class="requirements">
-            <h3>📋 Document Requirements Status</h3>
-            <div class="requirement-item">
-                <span>📄 Enrollment Certificate</span>
-                <span class="requirement-status status-{{ $scholar->getRequirementStatus('enrollment_certificate') }}">
-                    {{ ucfirst($scholar->getRequirementStatus('enrollment_certificate')) }}
-                </span>
-            </div>
-            <div class="requirement-item">
-                <span>📊 Copy of Grades</span>
-                <span class="requirement-status status-{{ $scholar->getRequirementStatus('grades_copy') }}">
-                    {{ ucfirst($scholar->getRequirementStatus('grades_copy')) }}
-                </span>
-            </div>
-            <div class="requirement-item">
-                <span>🏘️ Barangay Certificate</span>
-                <span class="requirement-status status-{{ $scholar->getRequirementStatus('barangay_certificate') }}">
-                    {{ ucfirst($scholar->getRequirementStatus('barangay_certificate')) }}
-                </span>
-            </div>
-            <div class="requirement-item">
-                <span>💰 Parent's Income Certificate</span>
-                <span class="requirement-status status-{{ $scholar->getRequirementStatus('parent_income_cert') }}">
-                    {{ ucfirst($scholar->getRequirementStatus('parent_income_cert')) }}
-                </span>
-            </div>
-            <div class="requirement-item">
-                <span>🆔 School ID Copy</span>
-                <span class="requirement-status status-{{ $scholar->getRequirementStatus('school_id_copy') }}">
-                    {{ ucfirst($scholar->getRequirementStatus('school_id_copy')) }}
-                </span>
-            </div>
-        </div>
+        <!-- Legacy document requirements section removed -->
 
         @if($scholar->notes)
         <!-- Notes -->
-        <div class="info-section">
-            <h3>📝 Additional Notes</h3>
-            <div class="info-value">{{ $scholar->notes }}</div>
+        <div class="bg-gray-50 p-6 rounded-lg border-l-4 border-blue-600 mb-10">
+            <h3 class="font-semibold text-lg mb-2 flex items-center gap-2">📝 Additional Notes</h3>
+            <div class="text-sm leading-relaxed">{{ $scholar->notes }}</div>
         </div>
         @endif
 
         <!-- Notifications History -->
-        @if($scholar->notifications->count() > 0)
-        <div class="info-section">
-            <h3>📨 Notification History</h3>
-            @foreach($scholar->notifications as $notification)
-                <div style="border-bottom: 1px solid #e5e7eb; padding: 10px 0;">
-                    <strong>{{ $notification->subject }}</strong><br>
-                    <small style="color: #6b7280;">{{ $notification->created_at->format('M j, Y g:i A') }} - {{ ucfirst($notification->status) }}</small>
+        @if($notifications->count() > 0)
+            <div class="bg-gray-50 p-6 rounded-lg border-l-4 border-blue-600">
+                <h3 class="font-semibold text-lg mb-4 flex items-center gap-2">📨 Recent Notifications Received</h3>
+                <div class="divide-y divide-gray-200">
+                    @foreach($notifications as $notification)
+                        <div class="py-4 text-sm">
+                            <strong class="block mb-1">{{ $notification->subject }}</strong>
+                            <p class="text-gray-600 mb-1">{{ Str::limit($notification->message, 100) }}</p>
+                            <div class="text-gray-500 text-xs flex flex-wrap gap-2">
+                                <span>📧 {{ ucfirst($notification->type) }}</span>
+                                <span>• {{ $notification->created_at->format('M j, Y g:i A') }}</span>
+                                <span>• {{ ucfirst($notification->status) }}</span>
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
-            @endforeach
-        </div>
+            </div>
+        @else
+            <div class="bg-gray-50 p-6 rounded-lg border-l-4 border-blue-600">
+                <h3 class="font-semibold text-lg mb-2 flex items-center gap-2">📨 Notifications</h3>
+                <p class="text-gray-600 text-sm">No notifications sent to this scholar yet.</p>
+            </div>
         @endif
     </div>
-</body>
-</html>
+@endsection

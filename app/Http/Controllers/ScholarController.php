@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Scholar;
+use App\Models\ScholarshipType;
 use App\Models\Notification;
+use App\Services\GeocodingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
@@ -30,22 +32,24 @@ class ScholarController extends Controller
             $query->where('status', $request->status);
         }
 
-        // Filter by scholarship type
-        if ($request->has('scholarship_type') && $request->scholarship_type !== '') {
-            $query->where('scholarship_type', $request->scholarship_type);
+        // Filter by scholarship type (new FK based)
+        if ($request->has('scholarship_type_id') && $request->scholarship_type_id !== '') {
+            $query->where('scholarship_type_id', $request->scholarship_type_id);
         }
 
+        // Order by newest first, show 10 per page
         $scholars = $query->orderBy('created_at', 'desc')->paginate(10);
         
-        // Get unique scholarship types for filter dropdown
-        $scholarshipTypes = Scholar::distinct()->pluck('scholarship_type');
+        // Scholarship types for filter dropdown (active only)
+        $scholarshipTypes = ScholarshipType::where('active', true)->orderBy('name')->get();
 
         return view('scholars.index', compact('scholars', 'scholarshipTypes'));
     }
 
     public function create()
     {
-        return view('scholars.create');
+        $scholarshipTypes = ScholarshipType::where('active', true)->orderBy('name')->get();
+        return view('scholars.create', compact('scholarshipTypes'));
     }
 
     public function store(Request $request)
@@ -56,45 +60,52 @@ class ScholarController extends Controller
             'last_name' => 'required|string|max:255',
             'middle_name' => 'nullable|string|max:255',
             'email' => 'required|email|max:255',
-            'phone' => 'required|string|max:20',
+            'contact_number' => 'required|string|max:20', // Updated field name
+            'address' => 'nullable|string',
             'course' => 'required|string|max:255',
             'year_level' => 'required|integer|min:1|max:5',
-            'scholarship_type' => 'required|string|max:255',
+            'scholarship_type_id' => 'required|exists:scholarship_types,id',
             'scholarship_amount' => 'required|numeric|min:0',
-            'profile_picture' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'start_date' => 'required|date',
+            'notes' => 'nullable|string'
         ]);
 
         $data = $request->all();
-
-        // Handle profile picture upload
-        if ($request->hasFile('profile_picture')) {
-            $data['profile_picture'] = $request->file('profile_picture')->store('scholars', 'public');
+        
+        // Geocode the address if provided
+        if (!empty($data['address'])) {
+            $geocodingService = new GeocodingService();
+            $locationData = $geocodingService->geocodeAddress($data['address']);
+            
+            if ($locationData['success']) {
+                $data['latitude'] = $locationData['latitude'];
+                $data['longitude'] = $locationData['longitude'];
+                $data['region'] = $locationData['address_components']['region'];
+                $data['city'] = $locationData['address_components']['city'];
+                $data['province'] = $locationData['address_components']['province'];
+            }
         }
 
-        // Initialize requirements status
-        $data['requirements_status'] = [
-            'enrollment_certificate' => 'pending',
-            'grades_copy' => 'pending',
-            'barangay_certificate' => 'pending',
-            'parent_income_cert' => 'pending',
-            'school_id_copy' => 'pending'
-        ];
+    $scholar = Scholar::create($data);
 
-        $scholar = Scholar::create($data);
-
-        return redirect()->route('scholars.index')->with('success', 'Scholar added successfully!');
+        return redirect()->route('scholars.index')->with('success', 'Scholar added successfully! Location data has been automatically geocoded.');
     }
 
     public function show(Scholar $scholar)
     {
-        $scholar->load('notifications');
-        return view('scholars.show', compact('scholar'));
+        // Get notifications that include this scholar (bulk notifications)
+        $notifications = \App\Models\Notification::whereJsonContains('recipients', $scholar->id)
+            ->orderBy('created_at', 'desc')
+            ->take(10)
+            ->get();
+            
+        return view('scholars.show', compact('scholar', 'notifications'));
     }
 
     public function edit(Scholar $scholar)
     {
-        return view('scholars.edit', compact('scholar'));
+        $scholarshipTypes = ScholarshipType::where('active', true)->orderBy('name')->get();
+        return view('scholars.edit', compact('scholar','scholarshipTypes'));
     }
 
     public function update(Request $request, Scholar $scholar)
@@ -105,41 +116,41 @@ class ScholarController extends Controller
             'last_name' => 'required|string|max:255',
             'middle_name' => 'nullable|string|max:255',
             'email' => 'required|email|max:255',
-            'phone' => 'required|string|max:20',
+            'contact_number' => 'required|string|max:20', // Updated field name
+            'address' => 'nullable|string',
             'course' => 'required|string|max:255',
             'year_level' => 'required|integer|min:1|max:5',
-            'scholarship_type' => 'required|string|max:255',
+            'scholarship_type_id' => 'required|exists:scholarship_types,id',
             'scholarship_amount' => 'required|numeric|min:0',
-            'profile_picture' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'start_date' => 'required|date',
-            'status' => 'required|in:active,graduated,suspended',
+            'status' => 'required|in:active,graduated,suspended,inactive',
+            'notes' => 'nullable|string'
         ]);
 
         $data = $request->all();
-
-        // Handle profile picture upload
-        if ($request->hasFile('profile_picture')) {
-            // Delete old picture if exists
-            if ($scholar->profile_picture) {
-                Storage::disk('public')->delete($scholar->profile_picture);
+        
+        // Geocode the address if it has changed
+        if (!empty($data['address']) && $data['address'] !== $scholar->address) {
+            $geocodingService = new GeocodingService();
+            $locationData = $geocodingService->geocodeAddress($data['address']);
+            
+            if ($locationData['success']) {
+                $data['latitude'] = $locationData['latitude'];
+                $data['longitude'] = $locationData['longitude'];
+                $data['region'] = $locationData['address_components']['region'];
+                $data['city'] = $locationData['address_components']['city'];
+                $data['province'] = $locationData['address_components']['province'];
             }
-            $data['profile_picture'] = $request->file('profile_picture')->store('scholars', 'public');
         }
 
         $scholar->update($data);
 
-        return redirect()->route('scholars.show', $scholar)->with('success', 'Scholar updated successfully!');
+        return redirect()->route('scholars.show', $scholar)->with('success', 'Scholar updated successfully! Location data updated if address changed.');
     }
 
     public function destroy(Scholar $scholar)
     {
-        // Delete profile picture if exists
-        if ($scholar->profile_picture) {
-            Storage::disk('public')->delete($scholar->profile_picture);
-        }
-
         $scholar->delete();
-
         return redirect()->route('scholars.index')->with('success', 'Scholar deleted successfully!');
     }
 

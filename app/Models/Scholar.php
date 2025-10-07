@@ -16,33 +16,31 @@ class Scholar extends Model
         'last_name',
         'middle_name',
         'email',
-        'phone',
+        'contact_number', // Updated field name
+        'address',
+        'latitude',
+        'longitude',
+        'region',
+        'city',
+        'province',
         'course',
         'year_level',
-        'scholarship_type',
+    // legacy scholarship_type removed; now using scholarship_type_id relationship
+    'scholarship_type_id',
         'scholarship_amount',
-        'profile_picture',
         'status',
         'start_date',
         'end_date',
-        'requirements_status',
-        'notes'
+        'notes' // For admin notes about hard copy documents
     ];
 
     protected $casts = [
-        'requirements_status' => 'array',
         'start_date' => 'date',
         'end_date' => 'date',
         'scholarship_amount' => 'decimal:2'
     ];
 
-    // Relationships
-    public function notifications()
-    {
-        return $this->hasMany(Notification::class);
-    }
-
-    // Accessors
+    // Accessors (removed notifications relationship since we now use bulk notifications)
     protected function fullName(): Attribute
     {
         return Attribute::make(
@@ -61,24 +59,15 @@ class Scholar extends Model
         return $query->where('status', 'graduated');
     }
 
-    public function scopeByScholarshipType($query, $type)
+    public function scopeByScholarshipType($query, $typeId)
     {
-        return $query->where('scholarship_type', $type);
+        return $query->where('scholarship_type_id', $typeId);
     }
 
-    // Methods
-    public function getRequirementStatus($requirement)
+    // Relationships
+    public function scholarshipType()
     {
-        $status = $this->requirements_status ?? [];
-        return $status[$requirement] ?? 'pending';
-    }
-
-    public function updateRequirementStatus($requirement, $status)
-    {
-        $current = $this->requirements_status ?? [];
-        $current[$requirement] = $status;
-        $this->requirements_status = $current;
-        $this->save();
+        return $this->belongsTo(ScholarshipType::class);
     }
 
     public function markAsGraduated()

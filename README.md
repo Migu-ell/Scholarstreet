@@ -1,4 +1,62 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+<p align="c# Scholar Street - Laravel Application
+
+A Laravel-based scholarship management system for tracking and managing scholar information.
+
+## Features
+- Notification pruning command to keep data lean
+
+## Setup Instructions
+
+1. **Clone the repository:**
+```bash
+git clone https://github.com/YOUR_USERNAME/scholarstreet.git
+cd scholarstreet
+
+### Notification Pruning / Data Retention
+
+Large volumes of historical notifications can slow down queries and inflate backups. A pruning command is included:
+
+`php artisan notifications:prune --days=180`
+
+By default, the scheduler (see `app/Console/Kernel.php`) runs this monthly on the 1st at 02:00 deleting notifications older than 180 days. Adjust retention by editing the scheduled command or passing a different `--days` value when running manually. Always ensure you comply with any auditing / compliance policies before deletion.
+```
+
+2. **Install dependencies:**
+```bash
+composer install
+npm install
+```
+
+3. **Environment setup:**
+```bash
+cp .env.example .env
+php artisan key:generate
+```
+
+4. **Database setup:**
+```bash
+php artisan migrate
+```
+
+5. **Start the development server:**
+```bash
+php artisan serve
+```
+
+6. **Visit the application:**
+Open [http://localhost:8000](http://localhost:8000) in your browser
+
+## Group Members
+- [Add your names here]
+
+## Technologies Used
+- Laravel 11
+- PHP 8.2+
+- SQLite Database
+- Tailwind CSS
+- Blade Templates
+
+## Laravelnter"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">
 <a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>

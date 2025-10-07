@@ -1,86 +1,72 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Add New Scholar - ScholarStreet</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 40px; background: #f5f5f5; }
-        .header { background: #2563eb; color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
-        .content { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .form-group { margin-bottom: 20px; }
-        label { display: block; margin-bottom: 5px; font-weight: bold; color: #374151; }
-        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 14px; }
-        input:focus, select:focus, textarea:focus { outline: none; border-color: #2563eb; }
-        .btn { background: #2563eb; color: white; padding: 12px 24px; border: none; border-radius: 4px; cursor: pointer; text-decoration: none; display: inline-block; margin-right: 10px; }
-        .btn:hover { background: #1d4ed8; }
-        .btn-secondary { background: #6b7280; }
-        .btn-secondary:hover { background: #4b5563; }
-        .form-row { display: flex; gap: 20px; }
-        .form-row .form-group { flex: 1; }
-        .error { color: #dc2626; font-size: 12px; margin-top: 4px; }
-    </style>
-</head>
-<body>
-    <div class="header">
-        <h1>➕ Add New Scholar</h1>
-        <p>Enter scholar information for the BSU ScholarStreet system</p>
+@extends('layouts.admin')
+
+@section('title', 'Add New Scholar - ScholarStreet')
+
+@section('content')
+    <div class="bg-blue-600 text-white rounded-lg p-6 mb-6 shadow-sm">
+        <h1 class="text-2xl font-semibold flex items-center gap-2">➕ Add New Scholar</h1>
+        <p class="text-blue-100">Enter scholar information for the BSU ScholarStreet system</p>
     </div>
-    
-    <div class="content">
+
+    <div class="bg-white rounded-lg p-6 shadow-sm">
         <form action="{{ route('scholars.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
             
             <!-- Personal Information -->
-            <h3>👤 Personal Information</h3>
+            <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">👤 Personal Information</h3>
             
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="student_id">Student ID *</label>
-                    <input type="text" name="student_id" id="student_id" value="{{ old('student_id') }}" required placeholder="e.g., 2021-12345">
-                    @error('student_id')<div class="error">{{ $message }}</div>@enderror
+            <div class="grid md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label for="student_id" class="block text-sm font-medium text-gray-700 mb-1">Student ID *</label>
+                    <input type="text" name="student_id" id="student_id" value="{{ old('student_id') }}" required placeholder="e.g., 2021-12345" class="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                    @error('student_id')<div class="text-red-600 text-xs mt-1">{{ $message }}</div>@enderror
                 </div>
-                
-                <div class="form-group">
-                    <label for="first_name">First Name *</label>
-                    <input type="text" name="first_name" id="first_name" value="{{ old('first_name') }}" required>
-                    @error('first_name')<div class="error">{{ $message }}</div>@enderror
+                <div>
+                    <label for="first_name" class="block text-sm font-medium text-gray-700 mb-1">First Name *</label>
+                    <input type="text" name="first_name" id="first_name" value="{{ old('first_name') }}" required class="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                    @error('first_name')<div class="text-red-600 text-xs mt-1">{{ $message }}</div>@enderror
                 </div>
             </div>
             
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="middle_name">Middle Name</label>
-                    <input type="text" name="middle_name" id="middle_name" value="{{ old('middle_name') }}">
-                    @error('middle_name')<div class="error">{{ $message }}</div>@enderror
+            <div class="grid md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label for="middle_name" class="block text-sm font-medium text-gray-700 mb-1">Middle Name</label>
+                    <input type="text" name="middle_name" id="middle_name" value="{{ old('middle_name') }}" class="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                    @error('middle_name')<div class="text-red-600 text-xs mt-1">{{ $message }}</div>@enderror
                 </div>
-                
-                <div class="form-group">
-                    <label for="last_name">Last Name *</label>
-                    <input type="text" name="last_name" id="last_name" value="{{ old('last_name') }}" required>
-                    @error('last_name')<div class="error">{{ $message }}</div>@enderror
+                <div>
+                    <label for="last_name" class="block text-sm font-medium text-gray-700 mb-1">Last Name *</label>
+                    <input type="text" name="last_name" id="last_name" value="{{ old('last_name') }}" required class="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                    @error('last_name')<div class="text-red-600 text-xs mt-1">{{ $message }}</div>@enderror
                 </div>
             </div>
             
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="email">Email Address *</label>
-                    <input type="email" name="email" id="email" value="{{ old('email') }}" required placeholder="student@g.batstate-u.edu.ph">
-                    @error('email')<div class="error">{{ $message }}</div>@enderror
+            <div class="grid md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email Address *</label>
+                    <input type="email" name="email" id="email" value="{{ old('email') }}" required placeholder="student@g.batstate-u.edu.ph" class="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                    @error('email')<div class="text-red-600 text-xs mt-1">{{ $message }}</div>@enderror
                 </div>
-                
-                <div class="form-group">
-                    <label for="phone">Phone Number *</label>
-                    <input type="tel" name="phone" id="phone" value="{{ old('phone') }}" required placeholder="09xxxxxxxxx">
-                    @error('phone')<div class="error">{{ $message }}</div>@enderror
+                <div>
+                    <label for="contact_number" class="block text-sm font-medium text-gray-700 mb-1">Phone Number *</label>
+                    <input type="tel" name="contact_number" id="contact_number" value="{{ old('contact_number') }}" required placeholder="09xxxxxxxxx" class="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                    @error('contact_number')<div class="text-red-600 text-xs mt-1">{{ $message }}</div>@enderror
                 </div>
+            </div>
+            
+            <div class="mb-6">
+                <label for="address" class="block text-sm font-medium text-gray-700 mb-1">Complete Address</label>
+                <textarea name="address" id="address" rows="3" placeholder="House No., Street, Barangay, City/Municipality, Province" class="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">{{ old('address') }}</textarea>
+                @error('address')<div class="text-red-600 text-xs mt-1">{{ $message }}</div>@enderror
             </div>
             
             <!-- Academic Information -->
-            <h3>📚 Academic Information</h3>
+            <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">📚 Academic Information</h3>
             
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="course">Course/Program *</label>
-                    <select name="course" id="course" required>
+            <div class="grid md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label for="course" class="block text-sm font-medium text-gray-700 mb-1">Course/Program *</label>
+                    <select name="course" id="course" required class="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
                         <option value="">Select Course</option>
                         <option value="BS Computer Science" {{ old('course') == 'BS Computer Science' ? 'selected' : '' }}>BS Computer Science</option>
                         <option value="BS Information Technology" {{ old('course') == 'BS Information Technology' ? 'selected' : '' }}>BS Information Technology</option>
@@ -90,12 +76,11 @@
                         <option value="BS Nursing" {{ old('course') == 'BS Nursing' ? 'selected' : '' }}>BS Nursing</option>
                         <option value="Other" {{ old('course') == 'Other' ? 'selected' : '' }}>Other</option>
                     </select>
-                    @error('course')<div class="error">{{ $message }}</div>@enderror
+                    @error('course')<div class="text-red-600 text-xs mt-1">{{ $message }}</div>@enderror
                 </div>
-                
-                <div class="form-group">
-                    <label for="year_level">Year Level *</label>
-                    <select name="year_level" id="year_level" required>
+                <div>
+                    <label for="year_level" class="block text-sm font-medium text-gray-700 mb-1">Year Level *</label>
+                    <select name="year_level" id="year_level" required class="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
                         <option value="">Select Year</option>
                         <option value="1" {{ old('year_level') == '1' ? 'selected' : '' }}>1st Year</option>
                         <option value="2" {{ old('year_level') == '2' ? 'selected' : '' }}>2nd Year</option>
@@ -103,54 +88,50 @@
                         <option value="4" {{ old('year_level') == '4' ? 'selected' : '' }}>4th Year</option>
                         <option value="5" {{ old('year_level') == '5' ? 'selected' : '' }}>5th Year</option>
                     </select>
-                    @error('year_level')<div class="error">{{ $message }}</div>@enderror
+                    @error('year_level')<div class="text-red-600 text-xs mt-1">{{ $message }}</div>@enderror
                 </div>
             </div>
             
             <!-- Scholarship Information -->
-            <h3>🎓 Scholarship Information</h3>
+            <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">🎓 Scholarship Information</h3>
             
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="scholarship_type">Scholarship Type *</label>
-                    <select name="scholarship_type" id="scholarship_type" required>
-                        <option value="">Select Scholarship</option>
-                        <option value="Academic Excellence" {{ old('scholarship_type') == 'Academic Excellence' ? 'selected' : '' }}>Academic Excellence</option>
-                        <option value="CHED-TES" {{ old('scholarship_type') == 'CHED-TES' ? 'selected' : '' }}>CHED-TES</option>
-                        <option value="DOST-SEI" {{ old('scholarship_type') == 'DOST-SEI' ? 'selected' : '' }}>DOST-SEI</option>
-                        <option value="Local Government" {{ old('scholarship_type') == 'Local Government' ? 'selected' : '' }}>Local Government</option>
-                        <option value="Private Sponsor" {{ old('scholarship_type') == 'Private Sponsor' ? 'selected' : '' }}>Private Sponsor</option>
-                        <option value="Sports Scholarship" {{ old('scholarship_type') == 'Sports Scholarship' ? 'selected' : '' }}>Sports Scholarship</option>
-                        <option value="Indigent Student" {{ old('scholarship_type') == 'Indigent Student' ? 'selected' : '' }}>Indigent Student</option>
+            <div class="grid md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label for="scholarship_type_id" class="block text-sm font-medium text-gray-700 mb-1">Scholarship Type *</label>
+                    <select name="scholarship_type_id" id="scholarship_type_id" required class="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">Select Scholarship Type</option>
+                        @foreach(($scholarshipTypes ?? []) as $type)
+                            <option value="{{ $type->id }}" {{ old('scholarship_type_id') == $type->id ? 'selected' : '' }}>{{ $type->name }}</option>
+                        @endforeach
                     </select>
-                    @error('scholarship_type')<div class="error">{{ $message }}</div>@enderror
+                    @error('scholarship_type_id')<div class="text-red-600 text-xs mt-1">{{ $message }}</div>@enderror
+                    <div class="mt-2 text-xs text-gray-500">Need a new type? <a href="{{ route('scholarship-types.create') }}" class="text-blue-600 hover:underline">Add one</a>.</div>
                 </div>
-                
-                <div class="form-group">
-                    <label for="scholarship_amount">Scholarship Amount (₱) *</label>
-                    <input type="number" name="scholarship_amount" id="scholarship_amount" value="{{ old('scholarship_amount') }}" required step="0.01" min="0" placeholder="15000.00">
-                    @error('scholarship_amount')<div class="error">{{ $message }}</div>@enderror
+                <div>
+                    <label for="scholarship_amount" class="block text-sm font-medium text-gray-700 mb-1">Scholarship Amount (₱) *</label>
+                    <input type="number" name="scholarship_amount" id="scholarship_amount" value="{{ old('scholarship_amount') }}" required step="0.01" min="0" placeholder="15000.00" class="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                    @error('scholarship_amount')<div class="text-red-600 text-xs mt-1">{{ $message }}</div>@enderror
                 </div>
             </div>
             
-            <div class="form-group">
-                <label for="start_date">Start Date *</label>
-                <input type="date" name="start_date" id="start_date" value="{{ old('start_date', date('Y-m-d')) }}" required>
-                @error('start_date')<div class="error">{{ $message }}</div>@enderror
+            <div class="mb-6">
+                <label for="start_date" class="block text-sm font-medium text-gray-700 mb-1">Start Date *</label>
+                <input type="date" name="start_date" id="start_date" value="{{ old('start_date', date('Y-m-d')) }}" required class="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                @error('start_date')<div class="text-red-600 text-xs mt-1">{{ $message }}</div>@enderror
             </div>
             
-            <div class="form-group">
-                <label for="notes">Additional Notes</label>
-                <textarea name="notes" id="notes" rows="3" placeholder="Any additional information about the scholar...">{{ old('notes') }}</textarea>
-                @error('notes')<div class="error">{{ $message }}</div>@enderror
+            <div class="mb-6">
+                <label for="notes" class="block text-sm font-medium text-gray-700 mb-1">Additional Notes</label>
+                <textarea name="notes" id="notes" rows="3" placeholder="Any additional information about the scholar..." class="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">{{ old('notes') }}</textarea>
+                @error('notes')<div class="text-red-600 text-xs mt-1">{{ $message }}</div>@enderror
             </div>
             
             <!-- Form Actions -->
-            <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e5e7eb;">
-                <button type="submit" class="btn">💾 Add Scholar</button>
-                <a href="{{ route('scholars.index') }}" class="btn btn-secondary">❌ Cancel</a>
+            <div class="pt-6 mt-6 border-t border-gray-200 flex flex-wrap gap-3">
+                <button type="submit" class="inline-flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-6 py-2 rounded-md">💾 Add Scholar</button>
+                <a href="{{ route('scholars.index') }}" class="inline-flex items-center gap-1 bg-gray-600 hover:bg-gray-700 text-white text-sm font-medium px-5 py-2 rounded-md">📋 All Scholars</a>
+                <a href="{{ route('scholars.index') }}" class="inline-flex items-center gap-1 bg-gray-500 hover:bg-gray-600 text-white text-sm font-medium px-5 py-2 rounded-md">❌ Cancel</a>
             </div>
         </form>
     </div>
-</body>
-</html>
+@endsection

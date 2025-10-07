@@ -3,6 +3,10 @@
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ScholarController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AccountSettingsController;
+use App\Http\Controllers\ScholarshipTypeController;
+use App\Http\Controllers\AnalyticsController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -11,14 +15,53 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-// Redirect root to scholars page for now
+// Authentication Routes
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+// Redirect root to login if not authenticated, otherwise to dashboard
 Route::get('/', function () {
-    return redirect()->route('scholars.index');
+    if (session('admin_logged_in')) {
+        return redirect()->route('dashboard');
+    }
+    return redirect()->route('login');
 });
+
+// Protected Admin Routes - using auth check in each route
+Route::middleware(['admin.auth'])->group(function () {
 
 // Scholar Management Routes
 Route::resource('scholars', ScholarController::class);
+
+// Scholarship Type Management (no show route needed)
+Route::resource('scholarship-types', ScholarshipTypeController::class)->except(['show']);
+Route::patch('scholarship-types/{scholarshipType}/toggle-active', [ScholarshipTypeController::class, 'toggleActive'])->name('scholarship-types.toggle-active');
+
+// Location Analytics Routes (Third API Integration)
+Route::get('/analytics/locations', [AnalyticsController::class, 'locations'])->name('analytics.locations');
+Route::get('/analytics/locations/export', [AnalyticsController::class, 'exportLocation'])->name('analytics.locations.export');
+
+// Notification Routes
+Route::resource('notifications', NotificationController::class);
+Route::post('notifications/quick-announcement', [NotificationController::class, 'quickAnnouncement'])->name('notifications.quick-announcement');
+Route::post('notifications/quick-sms', [NotificationController::class, 'quickSMSAnnouncement'])->name('notifications.quick-sms');
+Route::get('notifications/sms-balance', [NotificationController::class, 'checkSMSBalance'])->name('notifications.sms-balance');
+Route::get('notifications/{notification}/recipients', [NotificationController::class, 'getRecipients'])->name('notifications.recipients');
+
+// SMS Settings
+Route::get('sms/settings', function () {
+    return view('sms.settings');
+})->name('sms.settings');
 Route::patch('scholars/{scholar}/graduate', [ScholarController::class, 'graduate'])->name('scholars.graduate');
+
+// Account Settings Routes
+Route::get('/account/settings', [AccountSettingsController::class, 'index'])->name('account.settings');
+Route::post('/account/username-change', [AccountSettingsController::class, 'requestUsernameChange'])->name('account.username-change');
+Route::post('/account/password-change', [AccountSettingsController::class, 'requestPasswordChange'])->name('account.password-change');
+Route::post('/account/phone-update', [AccountSettingsController::class, 'updatePhoneNumber'])->name('account.phone-update');
+Route::get('/account/verify-otp', [AccountSettingsController::class, 'showOtpVerification'])->name('account.verify-otp');
+Route::post('/account/verify-otp', [AccountSettingsController::class, 'verifyOtp'])->name('account.verify-otp.submit');
 
 // Simple dashboard route for testing
 Route::get('/dashboard', function () {
@@ -38,3 +81,5 @@ Route::get('/dashboard', function () {
         'pendingNotifications'
     ));
 })->name('dashboard');
+
+}); // End of protected routes group
