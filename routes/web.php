@@ -57,6 +57,7 @@ Route::patch('scholars/{scholar}/graduate', [ScholarController::class, 'graduate
 
 // Account Settings Routes
 Route::get('/account/settings', [AccountSettingsController::class, 'index'])->name('account.settings');
+Route::post('/account/email-update', [AccountSettingsController::class, 'updateEmail'])->name('account.email-update');
 Route::post('/account/username-change', [AccountSettingsController::class, 'requestUsernameChange'])->name('account.username-change');
 Route::post('/account/password-change', [AccountSettingsController::class, 'requestPasswordChange'])->name('account.password-change');
 Route::post('/account/phone-update', [AccountSettingsController::class, 'updatePhoneNumber'])->name('account.phone-update');

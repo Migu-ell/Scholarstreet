@@ -6,8 +6,9 @@ on:
       - master
       - '*.x'
   pull_request:
-  schedule:
-    - cron: '0 0 * * *'
+  # Scheduled daily test runs disabled - uncomment if needed
+  # schedule:
+  #   - cron: '0 0 * * *'
 
 permissions:
   contents: read

@@ -4,217 +4,88 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Login - ScholarStreet</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-
-        .login-container {
-            background: white;
-            border-radius: 15px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-            overflow: hidden;
-            width: 100%;
-            max-width: 400px;
-        }
-
-        .login-header {
-            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-            color: white;
-            padding: 40px 30px;
-            text-align: center;
-        }
-
-        .login-header h1 {
-            font-size: 2rem;
-            margin-bottom: 10px;
-        }
-
-        .login-header p {
-            opacity: 0.9;
-            font-size: 1rem;
-        }
-
-        .login-form {
-            padding: 40px 30px;
-        }
-
-        .form-group {
-            margin-bottom: 25px;
-        }
-
-        .form-group label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 500;
-            color: #374151;
-        }
-
-        .form-group input {
-            width: 100%;
-            padding: 12px 15px;
-            border: 2px solid #e5e7eb;
-            border-radius: 8px;
-            font-size: 1rem;
-            transition: border-color 0.2s;
-        }
-
-        .form-group input:focus {
-            outline: none;
-            border-color: #4f46e5;
-        }
-
-        .error {
-            color: #ef4444;
-            font-size: 0.875rem;
-            margin-top: 5px;
-        }
-
-        .success {
-            color: #10b981;
-            font-size: 0.875rem;
-            margin-bottom: 20px;
-            padding: 10px;
-            background: #f0fdf4;
-            border: 1px solid #10b981;
-            border-radius: 6px;
-            text-align: center;
-        }
-
-        .btn {
-            width: 100%;
-            padding: 14px;
-            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 1rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .btn:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);
-        }
-
-        .demo-info {
-            margin-top: 30px;
-            padding: 20px;
-            background: #f8fafc;
-            border-radius: 8px;
-            border-left: 4px solid #3b82f6;
-        }
-
-        .demo-info h3 {
-            color: #1e40af;
-            margin-bottom: 10px;
-            font-size: 1rem;
-        }
-
-        .demo-info p {
-            color: #64748b;
-            font-size: 0.875rem;
-            line-height: 1.5;
-        }
-
-        .demo-credentials {
-            background: white;
-            padding: 15px;
-            border-radius: 6px;
-            margin-top: 10px;
-            font-family: 'Courier New', monospace;
-            font-size: 0.875rem;
-        }
-
-        .demo-credentials strong {
-            color: #1e40af;
-        }
-
-        .footer {
-            text-align: center;
-            padding: 20px;
-            color: #64748b;
-            font-size: 0.875rem;
-        }
-    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body>
-    <div class="login-container">
-        <!-- Header -->
-        <div class="login-header">
-            <h1>🎓 ScholarStreet</h1>
-            <p>Admin Dashboard Login</p>
-        </div>
-
-        <!-- Login Form -->
-        <div class="login-form">
-            @if(session('success'))
-                <div class="success">
-                    {{ session('success') }}
+<body class="bg-gray-50">
+    <div class="min-h-screen flex items-center justify-center px-4 py-12">
+        <div class="w-full max-w-md">
+            <!-- Logo/Header -->
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-full mb-4">
+                    <span class="text-3xl">🎓</span>
                 </div>
-            @endif
-
-            <form method="POST" action="{{ route('login.submit') }}">
-                @csrf
-                
-                <div class="form-group">
-                    <label for="username">👤 Username</label>
-                    <input type="text" id="username" name="username" value="{{ old('username') }}" required autofocus>
-                    @error('username')
-                        <div class="error">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <div class="form-group">
-                    <label for="password">🔒 Password</label>
-                    <input type="password" id="password" name="password" required>
-                    @error('password')
-                        <div class="error">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                @error('login')
-                    <div class="error" style="margin-bottom: 20px; text-align: center;">
-                        {{ $message }}
-                    </div>
-                @enderror
-
-                <button type="submit" class="btn">
-                    🚀 Login to Dashboard
-                </button>
-            </form>
-
-            <!-- Demo Credentials -->
-            <div class="demo-info">
-                <h3>🔑 Demo Credentials</h3>
-                <p>Use these credentials to access the admin dashboard:</p>
-                <div class="demo-credentials">
-                    <strong>Username:</strong> admin<br>
-                    <strong>Password:</strong> scholarship2025
-                </div>
-                <p style="margin-top: 10px; font-size: 0.8rem;">
-                    <em>Note: In production, implement proper user management with encrypted passwords.</em>
-                </p>
+                <h1 class="text-3xl font-bold text-gray-900">ScholarStreet</h1>
+                <p class="text-gray-600 mt-2">Admin Dashboard Login</p>
             </div>
-        </div>
 
-        <!-- Footer -->
-        <div class="footer">
-            ScholarStreet • Secure Admin Access
+            <!-- Login Card -->
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-8">
+                <!-- Success Message -->
+                @if(session('success'))
+                    <div class="mb-6 bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-md text-sm">
+                        {{ session('success') }}
+                    </div>
+                @endif
+
+                <!-- Error Message -->
+                @if($errors->any())
+                    <div class="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md text-sm">
+                        @foreach($errors->all() as $error)
+                            {{ $error }}
+                        @endforeach
+                    </div>
+                @endif
+
+                <form method="POST" action="{{ route('login.submit') }}" class="space-y-5">
+                    @csrf
+                    
+                    <!-- Username -->
+                    <div>
+                        <label for="username" class="block text-sm font-medium text-gray-700 mb-2">
+                            Username
+                        </label>
+                        <input 
+                            type="text" 
+                            id="username" 
+                            name="username" 
+                            value="{{ old('username') }}"
+                            required 
+                            autofocus
+                            class="w-full px-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="Enter your username"
+                        >
+                    </div>
+
+                    <!-- Password -->
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-gray-700 mb-2">
+                            Password
+                        </label>
+                        <input 
+                            type="password" 
+                            id="password" 
+                            name="password" 
+                            required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="Enter your password"
+                        >
+                    </div>
+
+                    <!-- Login Button -->
+                    <button 
+                        type="submit"
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-md transition duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                    >
+                        Login to Dashboard
+                    </button>
+                </form>
+            </div>
+
+            <!-- Footer -->
+            <div class="text-center mt-6 text-sm text-gray-600">
+                <p>ScholarStreet • Secure Admin Access</p>
+                <p class="mt-1">© {{ date('Y') }} ScholarStreet. All rights reserved.</p>
+            </div>
         </div>
     </div>
 </body>

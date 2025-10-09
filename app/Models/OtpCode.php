@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\RateLimiter;
 use Carbon\Carbon;
 
 class OtpCode extends Model
@@ -55,6 +56,19 @@ class OtpCode extends Model
 
     public static function createForUser($userId, $purpose)
     {
+        // Laravel's built-in rate limiting (industry standard)
+        // Key format: otp-request:{userId}:{purpose}
+        $rateLimitKey = "otp-request:{$userId}:{$purpose}";
+        
+        // Check if too many attempts (max 1 per minute)
+        if (RateLimiter::tooManyAttempts($rateLimitKey, 1)) {
+            $seconds = RateLimiter::availableIn($rateLimitKey);
+            throw new \Exception("Too many OTP requests. Please wait {$seconds} seconds before trying again.");
+        }
+
+        // Increment rate limiter
+        RateLimiter::hit($rateLimitKey, 60); // 60 seconds = 1 minute cooldown
+
         // Clean up old unused OTP codes for this user and purpose
         self::where('user_id', $userId)
             ->where('purpose', $purpose)

@@ -10,16 +10,19 @@
                 <h2 class="text-2xl font-semibold text-gray-900 mb-2">🔐 Verify Security Code</h2>
                 <p class="text-sm text-gray-600 leading-relaxed">
                     @if($purpose === 'username_change')
-                        Enter the 6-digit code sent to your phone to complete username change.
+                        Enter the 6-digit code sent to your phone via SMS to complete username change.
                     @elseif($purpose === 'password_change')
-                        Enter the 6-digit code sent to your phone to complete password change.
+                        Enter the 6-digit code sent to your phone via SMS to complete password change.
+                    @elseif($purpose === 'email_change')
+                        Enter the 6-digit code sent to your current email to complete email change.
                     @else
-                        Enter the 6-digit code sent to your phone.
+                        Enter the 6-digit verification code.
                     @endif
                 </p>
             </div>
         </div>
 
+        <!-- Flash Messages -->
         @if(session('success'))
             <div class="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded mb-6 text-sm">
                 {{ session('success') }}
@@ -61,12 +64,11 @@
 </div>
 
 <script>
+    // Only allow numbers in OTP input (no auto-submit for security)
     const input = document.getElementById('otp_code');
     input.addEventListener('input', function() {
+        // Remove non-numeric characters and limit to 6 digits
         this.value = this.value.replace(/[^0-9]/g, '').slice(0,6);
-        if (this.value.length === 6) {
-            setTimeout(() => { if (this.value.length === 6) this.form.submit(); }, 400);
-        }
     });
 </script>
 @endsection

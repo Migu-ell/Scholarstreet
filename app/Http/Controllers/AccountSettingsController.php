@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Log;
 use App\Models\User;
 use App\Models\OtpCode;
 use App\Services\UnifiedSMSService;
@@ -37,8 +38,12 @@ class AccountSettingsController extends Controller
             return back()->withErrors(['phone' => 'Please set up your phone number first to receive OTP codes.']);
         }
 
-        // Generate and send OTP
-        $otp = OtpCode::createForUser($admin->id, 'username_change');
+        // Generate and send OTP with rate limiting
+        try {
+            $otp = OtpCode::createForUser($admin->id, 'username_change');
+        } catch (\Exception $e) {
+            return back()->withErrors(['rate_limit' => $e->getMessage()]);
+        }
         
         // Send SMS via Unified SMS Service
         $smsService = new UnifiedSMSService();
@@ -71,8 +76,12 @@ class AccountSettingsController extends Controller
             return back()->withErrors(['phone' => 'Please set up your phone number first to receive OTP codes.']);
         }
 
-        // Generate and send OTP
-        $otp = OtpCode::createForUser($admin->id, 'password_change');
+        // Generate and send OTP with rate limiting
+        try {
+            $otp = OtpCode::createForUser($admin->id, 'password_change');
+        } catch (\Exception $e) {
+            return back()->withErrors(['rate_limit' => $e->getMessage()]);
+        }
         
         // Send SMS via Unified SMS Service
         $smsService = new UnifiedSMSService();
@@ -139,6 +148,13 @@ class AccountSettingsController extends Controller
             Session::forget(['pending_password_change', 'otp_purpose']);
             
             return redirect()->route('account.settings')->with('success', 'Password changed successfully!');
+            
+        } elseif ($purpose === 'email_change') {
+            $newEmail = Session::get('pending_email_change');
+            $admin->update(['email' => $newEmail]);
+            Session::forget(['pending_email_change', 'otp_purpose']);
+            
+            return redirect()->route('account.settings')->with('success', 'Email changed successfully!');
         }
 
         return back()->withErrors(['error' => 'Unknown verification purpose.']);
@@ -160,5 +176,50 @@ class AccountSettingsController extends Controller
         $admin->update(['phone_number' => $request->phone_number]);
         
         return back()->with('success', 'Phone number updated successfully!');
+    }
+
+    public function updateEmail(Request $request)
+    {
+        $request->validate([
+            'new_email' => 'required|email|unique:users,email',
+            'current_password' => 'required'
+        ]);
+
+        $admin = User::first();
+        
+        if (!Hash::check($request->current_password, $admin->password)) {
+            return back()->withErrors(['current_password' => 'Current password is incorrect.']);
+        }
+
+        if (!$admin->email) {
+            return back()->withErrors(['email' => 'Please set up your email first.']);
+        }
+
+        // Generate and send OTP to CURRENT email with rate limiting
+        try {
+            $otp = OtpCode::createForUser($admin->id, 'email_change');
+        } catch (\Exception $e) {
+            return back()->withErrors(['rate_limit' => $e->getMessage()]);
+        }
+        
+        // Send OTP via email
+        $emailService = new \App\Services\SendGridEmailService();
+        $subject = "ScholarStreet - Email Change Verification";
+        $content = view('emails.otp', [
+            'code' => $otp->code,
+            'purpose' => 'email change',
+            'name' => $admin->name
+        ])->render();
+        
+        $result = $emailService->sendEmail($admin->email, $subject, $content);
+
+        if ($result['success']) {
+            Session::put('pending_email_change', $request->new_email);
+            Session::put('otp_purpose', 'email_change');
+            
+            return redirect()->route('account.verify-otp')->with('success', "OTP code sent to your current email ({$admin->email}). Please verify to complete email change.");
+        } else {
+            return back()->withErrors(['email' => 'Failed to send OTP. Please try again.']);
+        }
     }
 }

@@ -39,7 +39,7 @@ class ScholarController extends Controller
 
         // Order by newest first, show 10 per page
         $scholars = $query->orderBy('created_at', 'desc')->paginate(10);
-        
+
         // Scholarship types for filter dropdown (active only)
         $scholarshipTypes = ScholarshipType::where('active', true)->orderBy('name')->get();
 
@@ -71,12 +71,12 @@ class ScholarController extends Controller
         ]);
 
         $data = $request->all();
-        
+
         // Geocode the address if provided
         if (!empty($data['address'])) {
             $geocodingService = new GeocodingService();
             $locationData = $geocodingService->geocodeAddress($data['address']);
-            
+
             if ($locationData['success']) {
                 $data['latitude'] = $locationData['latitude'];
                 $data['longitude'] = $locationData['longitude'];
@@ -98,7 +98,7 @@ class ScholarController extends Controller
             ->orderBy('created_at', 'desc')
             ->take(10)
             ->get();
-            
+
         return view('scholars.show', compact('scholar', 'notifications'));
     }
 
@@ -128,12 +128,12 @@ class ScholarController extends Controller
         ]);
 
         $data = $request->all();
-        
+
         // Geocode the address if it has changed
         if (!empty($data['address']) && $data['address'] !== $scholar->address) {
             $geocodingService = new GeocodingService();
             $locationData = $geocodingService->geocodeAddress($data['address']);
-            
+
             if ($locationData['success']) {
                 $data['latitude'] = $locationData['latitude'];
                 $data['longitude'] = $locationData['longitude'];
@@ -157,7 +157,7 @@ class ScholarController extends Controller
     public function graduate(Scholar $scholar)
     {
         $scholar->markAsGraduated();
-        
+
         return redirect()->route('scholars.show', $scholar)->with('success', 'Scholar marked as graduated!');
     }
 }

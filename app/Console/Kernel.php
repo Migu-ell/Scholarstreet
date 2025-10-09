@@ -13,10 +13,11 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule): void
     {
         // Auto-graduate scholars whose end_date has passed - runs daily at midnight
-        $schedule->command('scholars:graduate-expired')
-            ->daily()
-            ->at('00:00')
-            ->withoutOverlapping();
+        // DISABLED: This feature has been temporarily disabled as it requires 24/7 server uptime
+        // $schedule->command('scholars:graduate-expired')
+        //     ->daily()
+        //     ->at('00:00')
+        //     ->withoutOverlapping();
         
         // Prune notifications older than 180 days monthly on the 1st at 02:00
         $schedule->command('notifications:prune --days=180')

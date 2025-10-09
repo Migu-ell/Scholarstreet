@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Session;
+use App\Models\User;
 
 class AuthController extends Controller
 {
@@ -25,14 +26,13 @@ class AuthController extends Controller
             'password' => 'required',
         ]);
 
-        // Simple hardcoded admin credentials for demo
-        // In production, this would check against a users table
-        $adminUsername = 'admin';
-        $adminPassword = 'scholarship2025'; // You can change this
+        // Check credentials against database
+        $user = User::where('name', $request->username)->first();
 
-        if ($request->username === $adminUsername && $request->password === $adminPassword) {
+        if ($user && Hash::check($request->password, $user->password)) {
             Session::put('admin_logged_in', true);
-            Session::put('admin_username', $adminUsername);
+            Session::put('admin_username', $user->name);
+            Session::put('admin_id', $user->id);
             
             return redirect()->route('dashboard')->with('success', 'Welcome to ScholarStreet Admin Dashboard!');
         }

@@ -26,7 +26,7 @@ class AndroidSMSGatewayService
 
     /**
      * Send SMS via Android Gateway
-     * 
+     *
      * @param string $phoneNumber Phone number in 09XXXXXXXXX format
      * @param string $message Message content
      * @return array ['success' => bool, 'message' => string, 'message_id' => string|null]
@@ -84,7 +84,7 @@ class AndroidSMSGatewayService
 
     /**
      * Format phone number to international format (+63XXXXXXXXXX)
-     * 
+     *
      * @param string $phoneNumber
      * @return string
      */
@@ -114,7 +114,7 @@ class AndroidSMSGatewayService
 
     /**
      * Get message status by ID
-     * 
+     *
      * @param string $messageId
      * @return array
      */
@@ -122,7 +122,7 @@ class AndroidSMSGatewayService
     {
         try {
             $messageState = $this->client->GetMessageState($messageId);
-            
+
             return [
                 'success' => true,
                 'status' => $messageState->State(),
@@ -144,13 +144,13 @@ class AndroidSMSGatewayService
 
     /**
      * Check if Android Gateway is available
-     * 
+     *
      * @return bool
      */
     public function isAvailable()
     {
         try {
-            return !empty(env('ANDROID_SMS_GATEWAY_USERNAME')) && 
+            return !empty(env('ANDROID_SMS_GATEWAY_USERNAME')) &&
                    !empty(env('ANDROID_SMS_GATEWAY_PASSWORD'));
         } catch (\Exception $e) {
             return false;
