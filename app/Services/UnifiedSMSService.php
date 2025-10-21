@@ -7,12 +7,14 @@ use Illuminate\Support\Facades\Log;
 class UnifiedSMSService
 {
     private $provider;
+    private $moviderService;
     private $androidService;
     private $semaphoreService;
 
     public function __construct()
     {
-        $this->provider = env('SMS_PROVIDER', 'android');
+        $this->provider = env('SMS_PROVIDER', 'movider');
+        $this->moviderService = new MoviderSMSService();
         $this->androidService = new AndroidSMSGatewayService();
         $this->semaphoreService = new SemaphoreSMSService();
 
@@ -31,6 +33,9 @@ class UnifiedSMSService
     public function sendSMS($phoneNumber, $message)
     {
         switch ($this->provider) {
+            case 'movider':
+                return $this->sendViaMovider($phoneNumber, $message);
+
             case 'android':
                 return $this->sendViaAndroid($phoneNumber, $message);
 
@@ -38,16 +43,16 @@ class UnifiedSMSService
                 return $this->sendViaSemaphore($phoneNumber, $message);
 
             case 'both':
-                // Try Android first, fallback to Semaphore if it fails
-                $result = $this->sendViaAndroid($phoneNumber, $message);
+                // Try Semaphore first, fallback to Movider if it fails
+                $result = $this->sendViaSemaphore($phoneNumber, $message);
                 
                 if (!$result['success']) {
-                    Log::warning('Android SMS failed, falling back to Semaphore', [
+                    Log::warning('Semaphore SMS failed, falling back to Movider', [
                         'phone' => $phoneNumber,
                         'error' => $result['message']
                     ]);
                     
-                    return $this->sendViaSemaphore($phoneNumber, $message);
+                    return $this->sendViaMovider($phoneNumber, $message);
                 }
                 
                 return $result;
@@ -62,6 +67,30 @@ class UnifiedSMSService
                     'message' => 'Invalid SMS provider configured',
                     'provider' => 'none'
                 ];
+        }
+    }
+
+    /**
+     * Send SMS via Movider
+     * 
+     * @param string $phoneNumber
+     * @param string $message
+     * @return array
+     */
+    private function sendViaMovider($phoneNumber, $message)
+    {
+        try {
+            return $this->moviderService->sendSMS($phoneNumber, $message);
+        } catch (\Exception $e) {
+            Log::error('Movider SMS exception', [
+                'error' => $e->getMessage()
+            ]);
+
+            return [
+                'success' => false,
+                'message' => $e->getMessage(),
+                'provider' => 'movider'
+            ];
         }
     }
 

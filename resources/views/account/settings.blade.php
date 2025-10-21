@@ -63,6 +63,11 @@
                     <input type="email" id="new_email" name="new_email" value="{{ old('new_email') }}" placeholder="newemail@example.com" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
                 </div>
                 <div>
+                    <label for="new_email_confirmation" class="block text-sm font-medium text-gray-700">Confirm New Email Address</label>
+                    <input type="email" id="new_email_confirmation" name="new_email_confirmation" placeholder="newemail@example.com" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+                    <p class="text-xs text-gray-500 mt-1">💡 Tip: Copy-paste your email to avoid typos!</p>
+                </div>
+                <div>
                     <label for="current_password_email" class="block text-sm font-medium text-gray-700">Current Password</label>
                     <input type="password" id="current_password_email" name="current_password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
                 </div>

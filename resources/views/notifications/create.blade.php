@@ -4,6 +4,29 @@
 
 @section('content')
 <div class="max-w-6xl mx-auto">
+    <!-- Flash Messages -->
+    @if(session('success'))
+    <div class="mb-6 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative" role="alert">
+        <span class="block sm:inline">{{ session('success') }}</span>
+    </div>
+    @endif
+
+    @if(session('error'))
+    <div class="mb-6 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+        <span class="block sm:inline">{{ session('error') }}</span>
+    </div>
+    @endif
+
+    @if($errors->any())
+    <div class="mb-6 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+        <ul class="list-disc list-inside">
+            @foreach($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+    @endif
+
     <div class="mb-8">
         <div class="flex items-center justify-between flex-wrap gap-4">
             <div>
@@ -44,29 +67,18 @@
             <div id="scholarshipTypeFilter" class="hidden mt-4 p-4 bg-blue-50 border border-blue-300 rounded-md">
                 <label class="block text-sm font-medium text-blue-800 mb-3">📚 Select Scholarship Type(s)</label>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    @foreach(\App\Models\ScholarshipType::where('active', true)->orderBy('name')->get() as $type)
+                    @php
+                        $scholarshipTypes = ['Academic Excellence', 'Athletic Scholarship', 'Need-Based Scholarship', 'Merit Scholarship', 'STEM Scholarship', 'Arts Scholarship', 'Community Service Scholarship', 'Other'];
+                    @endphp
+                    @foreach($scholarshipTypes as $type)
                         <label class="flex items-center gap-2 p-3 bg-white hover:bg-blue-100 rounded border border-blue-200 cursor-pointer">
-                            <input type="checkbox" name="scholarship_type_ids[]" value="{{ $type->id }}" class="scholarship-type-checkbox h-4 w-4 text-blue-600 border-gray-300 rounded">
-                            <div>
-                                <div class="text-sm font-medium text-gray-800">{{ $type->name }}</div>
-                                @if($type->description)
-                                    <div class="text-xs text-gray-600">{{ Str::limit($type->description, 50) }}</div>
-                                @endif
-                            </div>
+                            <input type="checkbox" name="scholarship_types[]" value="{{ $type }}" class="scholarship-type-checkbox h-4 w-4 text-blue-600 border-gray-300 rounded">
+                            <div class="text-sm font-medium text-gray-800">{{ $type }}</div>
                         </label>
                     @endforeach
                 </div>
-                <div class="mt-3 p-3 bg-white rounded border border-blue-200">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Status Filter</label>
-                    <select name="scholarship_status_filter" id="scholarshipStatusFilter" class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
-                        <option value="active">Active Only</option>
-                        <option value="graduated">Graduated Only</option>
-                        <option value="inactive">Inactive/Suspended Only</option>
-                        <option value="all">All Statuses</option>
-                    </select>
-                </div>
                 <div class="mt-3 text-xs text-blue-700">
-                    <strong>Preview:</strong> <span id="scholarshipTypeCount">Select scholarship types to see count</span>
+                    <strong>Note:</strong> Select one or more scholarship types to send to those scholars only.
                 </div>
             </div>
             
@@ -92,24 +104,27 @@
                         <label class="block text-xs font-medium text-gray-700 mb-1">Filter by Scholarship Type</label>
                         <select id="individualTypeFilter" class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
                             <option value="">All Types</option>
-                            @foreach(\App\Models\ScholarshipType::orderBy('name')->get() as $type)
-                                <option value="{{ $type->id }}">{{ $type->name }}</option>
+                            @php
+                                $scholarshipTypes = ['Academic Excellence', 'Athletic Scholarship', 'Need-Based Scholarship', 'Merit Scholarship', 'STEM Scholarship', 'Arts Scholarship', 'Community Service Scholarship', 'Other'];
+                            @endphp
+                            @foreach($scholarshipTypes as $type)
+                                <option value="{{ $type }}">{{ $type }}</option>
                             @endforeach
                         </select>
                     </div>
                 </div>
                 
                 <div class="max-h-80 overflow-y-auto space-y-1 bg-white rounded border border-green-200 p-2" id="scholarList">
-                    @foreach(\App\Models\Scholar::with('scholarshipType')->orderBy('first_name')->get() as $scholar)
+                    @foreach(\App\Models\Scholar::orderBy('first_name')->get() as $scholar)
                         <label class="flex items-center gap-2 p-2 hover:bg-green-100 rounded cursor-pointer scholar-item" 
                                data-status="{{ $scholar->status }}" 
-                               data-type="{{ $scholar->scholarship_type_id }}"
+                               data-type="{{ $scholar->scholarship_type }}"
                                data-search="{{ strtolower($scholar->first_name . ' ' . $scholar->last_name . ' ' . $scholar->student_id . ' ' . $scholar->email) }}">
                             <input type="checkbox" name="scholar_ids[]" value="{{ $scholar->id }}" class="scholar-checkbox h-4 w-4 text-green-600 border-gray-300 rounded">
                             <div class="flex-1 min-w-0">
                                 <div class="text-sm font-medium text-gray-800">{{ $scholar->first_name }} {{ $scholar->last_name }}</div>
                                 <div class="text-xs text-gray-600">
-                                    {{ $scholar->student_id }} • {{ optional($scholar->scholarshipType)->name ?? 'No Type' }} • 
+                                    {{ $scholar->student_id }} • {{ $scholar->scholarship_type ?? 'No Type' }} • 
                                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold
                                         @if($scholar->status === 'active') bg-green-100 text-green-700
                                         @elseif($scholar->status === 'graduated') bg-blue-100 text-blue-700
@@ -285,7 +300,7 @@ function sendSMSToAll() {
     
     // Validate specific recipient selections
     if (recipients === 'by_scholarship') {
-        const scholarshipCheckboxes = document.querySelectorAll('input[name="scholarship_type_ids[]"]:checked');
+        const scholarshipCheckboxes = document.querySelectorAll('input[name="scholarship_types[]"]:checked');
         if (scholarshipCheckboxes.length === 0) {
             alert('Please select at least one scholarship type.');
             return;
@@ -345,18 +360,19 @@ function sendSMSToAll() {
     recipientsInput.value = recipients;
     form.appendChild(recipientsInput);
     
-    // Add scholarship type IDs if applicable
+    // Add scholarship types if applicable
     if (recipients === 'by_scholarship') {
-        const scholarshipCheckboxes = document.querySelectorAll('input[name="scholarship_type_ids[]"]:checked');
+        const scholarshipCheckboxes = document.querySelectorAll('input[name="scholarship_types[]"]:checked');
         scholarshipCheckboxes.forEach(checkbox => {
             const typeInput = document.createElement('input');
             typeInput.type = 'hidden';
-            typeInput.name = 'scholarship_type_ids[]';
+            typeInput.name = 'scholarship_types[]';
             typeInput.value = checkbox.value;
             form.appendChild(typeInput);
         });
         
-        const statusFilter = document.querySelector('select[name="scholarship_status_filter"]').value;
+        const statusFilterEl = document.querySelector('select[name="scholarship_status_filter"]');
+        const statusFilter = statusFilterEl ? statusFilterEl.value : 'active';
         const statusInput = document.createElement('input');
         statusInput.type = 'hidden';
         statusInput.name = 'scholarship_status_filter';
@@ -562,11 +578,14 @@ if (scholarshipStatusFilterEl) {
 }
 
 function updateScholarshipTypeCount() {
+    const countElement = document.getElementById('scholarshipTypeCount');
+    if (!countElement) return; // Element doesn't exist, skip update
+    
     const selectedTypes = Array.from(document.querySelectorAll('.scholarship-type-checkbox:checked')).map(cb => cb.value);
     const statusFilter = scholarshipStatusFilterEl ? scholarshipStatusFilterEl.value : 'active';
     
     if (selectedTypes.length === 0) {
-        document.getElementById('scholarshipTypeCount').textContent = 'Select scholarship types to see count';
+        countElement.textContent = 'Select scholarship types to see count';
         return;
     }
     
@@ -575,8 +594,7 @@ function updateScholarshipTypeCount() {
     const typeNames = Array.from(document.querySelectorAll('.scholarship-type-checkbox:checked'))
         .map(cb => cb.closest('label').textContent.trim().split('\n')[0]);
     
-    document.getElementById('scholarshipTypeCount').textContent = 
-        `Selected: ${typeNames.join(', ')} (${statusFilter} status)`;
+    countElement.textContent = `Selected: ${typeNames.join(', ')} (${statusFilter} status)`;
 }
 </script>
 @endsection

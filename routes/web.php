@@ -5,7 +5,6 @@ use App\Http\Controllers\ScholarController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AccountSettingsController;
-use App\Http\Controllers\ScholarshipTypeController;
 use App\Http\Controllers\AnalyticsController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,10 +32,6 @@ Route::middleware(['admin.auth'])->group(function () {
 
 // Scholar Management Routes
 Route::resource('scholars', ScholarController::class);
-
-// Scholarship Type Management (no show route needed)
-Route::resource('scholarship-types', ScholarshipTypeController::class)->except(['show']);
-Route::patch('scholarship-types/{scholarshipType}/toggle-active', [ScholarshipTypeController::class, 'toggleActive'])->name('scholarship-types.toggle-active');
 
 // Location Analytics Routes (Third API Integration)
 Route::get('/analytics/locations', [AnalyticsController::class, 'locations'])->name('analytics.locations');

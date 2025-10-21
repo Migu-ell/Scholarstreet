@@ -8,7 +8,7 @@ $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 echo "=== Testing Android SMS Gateway ===\n\n";
 
 $smsService = new App\Services\UnifiedSMSService();
-$result = $smsService->testSMS('09266676553');
+$result = $smsService->testSMS('put your test num here');
 
 echo "Provider: " . ($result['provider'] ?? 'unknown') . "\n";
 echo "Success: " . ($result['success'] ? 'YES' : 'NO') . "\n";

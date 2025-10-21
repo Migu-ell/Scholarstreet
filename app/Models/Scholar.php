@@ -16,7 +16,7 @@ class Scholar extends Model
         'last_name',
         'middle_name',
         'email',
-        'contact_number', // Updated field name
+        'contact_number',
         'address',
         'latitude',
         'longitude',
@@ -25,13 +25,12 @@ class Scholar extends Model
         'province',
         'course',
         'year_level',
-    // legacy scholarship_type removed; now using scholarship_type_id relationship
-    'scholarship_type_id',
+        'scholarship_type',
         'scholarship_amount',
         'status',
         'start_date',
         'end_date',
-        'notes' // For admin notes about hard copy documents
+        'notes'
     ];
 
     protected $casts = [
@@ -59,17 +58,12 @@ class Scholar extends Model
         return $query->where('status', 'graduated');
     }
 
-    public function scopeByScholarshipType($query, $typeId)
+    public function scopeByScholarshipType($query, $type)
     {
-        return $query->where('scholarship_type_id', $typeId);
+        return $query->where('scholarship_type', $type);
     }
 
-    // Relationships
-    public function scholarshipType()
-    {
-        return $this->belongsTo(ScholarshipType::class);
-    }
-
+    // Helper methods
     public function markAsGraduated()
     {
         $this->status = 'graduated';

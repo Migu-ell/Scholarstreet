@@ -66,15 +66,20 @@ DB_PASSWORD=
 # Email (SendGrid) - Ask team for API key
 SENDGRID_API_KEY=your_sendgrid_key_here
 
-# SMS (Semaphore) - Ask team for API key
-SEMAPHORE_API_KEY=your_semaphore_key_here
+# SMS Configuration (Choose one)
+# Options: semaphore, movider, android, both
+# For production: use 'semaphore' (professional sender name)
+# For testing: use 'movider' (cheap backup)
+# See SMS_PROVIDER_GUIDE.md for switching instructions
+SMS_PROVIDER=semaphore
 
-# Android SMS Gateway - Ask team for credentials
-ANDROID_SMS_GATEWAY_URL=https://api.sms-gate.app/3rdparty/v1
-ANDROID_SMS_GATEWAY_USERNAME=your_username
-ANDROID_SMS_GATEWAY_PASSWORD=your_password
-ANDROID_SMS_GATEWAY_DEVICE_ID=your_device_id
-SMS_PROVIDER=android
+# Semaphore SMS (Primary) - Ask team for credentials
+SEMAPHORE_API_KEY=your_semaphore_key_here
+SEMAPHORE_SENDER_NAME=ScholarStreet
+
+# Movider SMS (Backup) - Ask team for credentials
+MOVIDER_API_KEY=your_movider_key_here
+MOVIDER_API_SECRET=your_movider_secret_here
 ```
 
 ---

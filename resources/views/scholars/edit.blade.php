@@ -99,15 +99,14 @@
             
             <div class="grid md:grid-cols-2 gap-6 mb-6">
                 <div>
-                    <label for="scholarship_type_id" class="block text-sm font-medium text-gray-700 mb-1">🏆 Scholarship Type *</label>
-                    <select id="scholarship_type_id" name="scholarship_type_id" required class="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                    <label for="scholarship_type" class="block text-sm font-medium text-gray-700 mb-1">🏆 Scholarship Type *</label>
+                    <select id="scholarship_type" name="scholarship_type" required class="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
                         <option value="">Select Type</option>
                         @foreach(($scholarshipTypes ?? []) as $type)
-                            <option value="{{ $type->id }}" {{ old('scholarship_type_id', $scholar->scholarship_type_id) == $type->id ? 'selected' : '' }}>{{ $type->name }}</option>
+                            <option value="{{ $type }}" {{ old('scholarship_type', $scholar->scholarship_type) == $type ? 'selected' : '' }}>{{ $type }}</option>
                         @endforeach
                     </select>
-                    @error('scholarship_type_id')<div class="text-red-600 text-xs mt-1">{{ $message }}</div>@enderror
-                    <div class="mt-2 text-xs text-gray-500">Need a new type? <a href="{{ route('scholarship-types.create') }}" class="text-blue-600 hover:underline">Add one</a>.</div>
+                    @error('scholarship_type')<div class="text-red-600 text-xs mt-1">{{ $message }}</div>@enderror
                 </div>
                 <div>
                     <label for="scholarship_amount" class="block text-sm font-medium text-gray-700 mb-1">💵 Scholarship Amount (₱) *</label>

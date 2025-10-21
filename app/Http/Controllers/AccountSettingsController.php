@@ -2,11 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Session;
-use Illuminate\Support\Facades\Log;
 use App\Models\User;
 use App\Models\OtpCode;
 use App\Services\UnifiedSMSService;
@@ -54,9 +52,9 @@ class AccountSettingsController extends Controller
             Session::put('otp_purpose', 'username_change');
             
             return redirect()->route('account.verify-otp')->with('success', "OTP code sent to your phone via {$result['provider']}. Please verify to complete username change.");
-        } else {
-            return back()->withErrors(['sms' => 'Failed to send OTP. Please try again.']);
         }
+        
+        return back()->withErrors(['sms' => 'Failed to send OTP. Please try again.']);
     }
 
     public function requestPasswordChange(Request $request)
@@ -92,9 +90,9 @@ class AccountSettingsController extends Controller
             Session::put('otp_purpose', 'password_change');
             
             return redirect()->route('account.verify-otp')->with('success', "OTP code sent to your phone via {$result['provider']}. Please verify to complete password change.");
-        } else {
-            return back()->withErrors(['sms' => 'Failed to send OTP. Please try again.']);
         }
+        
+        return back()->withErrors(['sms' => 'Failed to send OTP. Please try again.']);
     }
 
     public function showOtpVerification()
@@ -181,7 +179,7 @@ class AccountSettingsController extends Controller
     public function updateEmail(Request $request)
     {
         $request->validate([
-            'new_email' => 'required|email|unique:users,email',
+            'new_email' => 'required|email|unique:users,email|confirmed',
             'current_password' => 'required'
         ]);
 
@@ -218,8 +216,8 @@ class AccountSettingsController extends Controller
             Session::put('otp_purpose', 'email_change');
             
             return redirect()->route('account.verify-otp')->with('success', "OTP code sent to your current email ({$admin->email}). Please verify to complete email change.");
-        } else {
-            return back()->withErrors(['email' => 'Failed to send OTP. Please try again.']);
         }
+        
+        return back()->withErrors(['email' => 'Failed to send OTP. Please try again.']);
     }
 }

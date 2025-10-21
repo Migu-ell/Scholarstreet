@@ -68,7 +68,7 @@
     <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-1/2 shadow-lg rounded-md bg-white">
         <div class="flex items-center justify-between mb-4">
             <h3 class="text-lg font-semibold text-gray-900" id="modalTitle">Recipients</h3>
-            <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600">
+            <button type="button" class="close-modal-btn text-gray-400 hover:text-gray-600">
                 <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                 </svg>
@@ -86,7 +86,7 @@
             </div>
         </div>
         <div class="mt-4 flex justify-end">
-            <button onclick="closeModal()" class="px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-md hover:bg-gray-700">
+            <button type="button" class="close-modal-btn px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-md hover:bg-gray-700">
                 Close
             </button>
         </div>
@@ -103,6 +103,12 @@ document.addEventListener('DOMContentLoaded', function() {
             const subject = this.getAttribute('data-notification-subject');
             viewRecipients(notificationId, subject);
         });
+    });
+    
+    // Add event listeners to all close buttons
+    const closeButtons = document.querySelectorAll('.close-modal-btn');
+    closeButtons.forEach(button => {
+        button.addEventListener('click', closeModal);
     });
 });
 

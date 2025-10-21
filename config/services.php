@@ -32,8 +32,13 @@ return [
         'api_key' => env('SENDGRID_API_KEY'),
     ],
 
+    'movider' => [
+        'api_key' => env('MOVIDER_API_KEY'),
+        'api_secret' => env('MOVIDER_API_SECRET'),
+    ],
+
     'sms' => [
-        'provider' => env('SMS_PROVIDER', 'semaphore'), // semaphore, twilio
+        'provider' => env('SMS_PROVIDER', 'movider'), // movider, semaphore, android
         'semaphore' => [
             'api_key' => env('SEMAPHORE_API_KEY'),
             'sender_name' => env('SEMAPHORE_SENDER_NAME', 'ScholarSt'),

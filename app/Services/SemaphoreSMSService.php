@@ -44,6 +44,8 @@ class SemaphoreSMSService
                 ]);
                 return [
                     'success' => true,
+                    'provider' => 'Semaphore',
+                    'message' => 'SMS sent successfully',
                     'message_id' => $result[0]['message_id'] ?? null,
                     'status' => $result[0]['status'] ?? 'sent',
                     'raw' => $result,
@@ -53,7 +55,7 @@ class SemaphoreSMSService
             // Failure branch
             $errorMessage = 'Unknown error';
             if (is_array($json)) {
-                $errorMessage = $json['message'] ?? $errorMessage;
+                $errorMessage = $json['message'] ?? $json['error'] ?? $errorMessage;
             } elseif ($rawBody) {
                 $errorMessage = substr($rawBody, 0, 300);
             }
@@ -66,6 +68,8 @@ class SemaphoreSMSService
 
             return [
                 'success' => false,
+                'provider' => 'Semaphore',
+                'message' => $errorMessage,
                 'error' => $errorMessage,
                 'raw' => $json ?? $rawBody,
             ];
@@ -76,6 +80,8 @@ class SemaphoreSMSService
             ]);
             return [
                 'success' => false,
+                'provider' => 'Semaphore',
+                'message' => 'SMS service error: ' . $e->getMessage(),
                 'error' => $e->getMessage(),
             ];
         }

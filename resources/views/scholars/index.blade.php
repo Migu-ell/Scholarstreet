@@ -25,8 +25,8 @@
                                 <div class="font-semibold text-blue-700 flex items-center gap-1">👤 <a href="{{ route('scholars.show', $scholar) }}" class="hover:underline">{{ $scholar->full_name }}</a></div>
                                 <div>🆔 <span class="font-medium">Student ID:</span> {{ $scholar->student_id }}</div>
                                 <div>📚 <span class="font-medium">Course:</span> {{ $scholar->course }}</div>
-                                <div>🎓 <span class="font-medium">Scholarship:</span> {{ optional($scholar->scholarshipType)->name ?? '—' }} - ₱{{ number_format($scholar->scholarship_amount, 2) }}</div>
-                                <div>� <span class="font-medium">Email:</span> {{ $scholar->email }}</div>
+                                <div>🎓 <span class="font-medium">Scholarship:</span> {{ $scholar->scholarship_type ?? '—' }} - ₱{{ number_format($scholar->scholarship_amount, 2) }}</div>
+                                <div>✉ <span class="font-medium">Email:</span> {{ $scholar->email }}</div>
                                 <div>📱 <span class="font-medium">Contact:</span> {{ $scholar->contact_number ?? 'Not provided' }}</div>
                             </div>
                             <div class="mt-3 md:mt-0">

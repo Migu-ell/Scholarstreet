@@ -5,7 +5,7 @@
 @section('content')
     <div class="bg-blue-600 text-white rounded-lg p-6 mb-6 shadow-sm">
         <h1 class="text-2xl font-semibold flex items-center gap-2">👤 {{ $scholar->full_name }}</h1>
-    <p class="text-blue-100">Scholar Details - {{ optional($scholar->scholarshipType)->name ?? 'N/A' }}</p>
+    <p class="text-blue-100">Scholar Details - {{ $scholar->scholarship_type ?? 'N/A' }}</p>
         <p class="mt-2 text-sm">Status: <span class="font-semibold @if($scholar->status=='active') text-green-200 @elseif($scholar->status=='graduated') text-white @elseif($scholar->status=='suspended') text-yellow-200 @endif">{{ ucfirst($scholar->status) }}</span></p>
     </div>
 
@@ -66,7 +66,7 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
                     <div class="text-sm text-gray-600 mb-1 font-semibold">Scholarship Type</div>
-                    <div>{{ optional($scholar->scholarshipType)->name ?? 'N/A' }}</div>
+                    <div>{{ $scholar->scholarship_type ?? 'N/A' }}</div>
                 </div>
                 <div>
                     <div class="text-sm text-gray-600 mb-1 font-semibold">Amount</div>
@@ -97,7 +97,7 @@
                     @foreach($notifications as $notification)
                         <div class="py-4 text-sm">
                             <strong class="block mb-1">{{ $notification->subject }}</strong>
-                            <p class="text-gray-600 mb-1">{{ Str::limit($notification->message, 100) }}</p>
+                            <p class="text-gray-600 mb-1">{{ Str::limit($notification->message) }}</p>
                             <div class="text-gray-500 text-xs flex flex-wrap gap-2">
                                 <span>📧 {{ ucfirst($notification->type) }}</span>
                                 <span>• {{ $notification->created_at->format('M j, Y g:i A') }}</span>

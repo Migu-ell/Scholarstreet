@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Scholar;
-use App\Models\ScholarshipType;
 use App\Models\Notification;
 use App\Services\GeocodingService;
 use Illuminate\Http\Request;
@@ -12,6 +11,18 @@ use Illuminate\Support\Facades\DB;
 
 class ScholarController extends Controller
 {
+    // Hardcoded scholarship types - edit these if client needs more
+    private static $scholarshipTypes = [
+        'Academic Excellence',
+        'Athletic Scholarship',
+        'Need-Based Scholarship',
+        'Merit Scholarship',
+        'STEM Scholarship',
+        'Arts Scholarship',
+        'Community Service Scholarship',
+        'Other'
+    ];
+
     public function index(Request $request)
     {
         $query = Scholar::query();
@@ -32,23 +43,23 @@ class ScholarController extends Controller
             $query->where('status', $request->status);
         }
 
-        // Filter by scholarship type (new FK based)
-        if ($request->has('scholarship_type_id') && $request->scholarship_type_id !== '') {
-            $query->where('scholarship_type_id', $request->scholarship_type_id);
+        // Filter by scholarship type
+        if ($request->has('scholarship_type') && $request->scholarship_type !== '') {
+            $query->where('scholarship_type', $request->scholarship_type);
         }
 
         // Order by newest first, show 10 per page
         $scholars = $query->orderBy('created_at', 'desc')->paginate(10);
 
-        // Scholarship types for filter dropdown (active only)
-        $scholarshipTypes = ScholarshipType::where('active', true)->orderBy('name')->get();
+        // Get scholarship types array
+        $scholarshipTypes = self::$scholarshipTypes;
 
         return view('scholars.index', compact('scholars', 'scholarshipTypes'));
     }
 
     public function create()
     {
-        $scholarshipTypes = ScholarshipType::where('active', true)->orderBy('name')->get();
+        $scholarshipTypes = self::$scholarshipTypes;
         return view('scholars.create', compact('scholarshipTypes'));
     }
 
@@ -104,7 +115,7 @@ class ScholarController extends Controller
 
     public function edit(Scholar $scholar)
     {
-        $scholarshipTypes = ScholarshipType::where('active', true)->orderBy('name')->get();
+        $scholarshipTypes = self::$scholarshipTypes;
         return view('scholars.edit', compact('scholar','scholarshipTypes'));
     }
 

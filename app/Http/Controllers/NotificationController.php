@@ -236,8 +236,8 @@ class NotificationController extends Controller
             'recipients' => 'required|string',
             'scholar_ids' => 'nullable|array',
             'scholar_ids.*' => 'exists:scholars,id',
-            'scholarship_type_ids' => 'nullable|array',
-            'scholarship_type_ids.*' => 'exists:scholarship_types,id',
+            'scholarship_types' => 'nullable|array',
+            'scholarship_types.*' => 'string',
             'scholarship_status_filter' => 'nullable|in:active,graduated,inactive,all'
         ]);
 
@@ -286,10 +286,10 @@ class NotificationController extends Controller
                 return Scholar::pluck('id')->toArray();
                 
             case 'by_scholarship':
-                $typeIds = $request->input('scholarship_type_ids', []);
+                $types = $request->input('scholarship_types', []);
                 $statusFilter = $request->input('scholarship_status_filter', 'active');
                 
-                $query = Scholar::whereIn('scholarship_type_id', $typeIds);
+                $query = Scholar::whereIn('scholarship_type', $types);
                 
                 if ($statusFilter !== 'all') {
                     $query->where('status', $statusFilter);
@@ -317,8 +317,8 @@ class NotificationController extends Controller
             'recipients' => 'required|string',
             'scholar_ids' => 'nullable|array',
             'scholar_ids.*' => 'exists:scholars,id',
-            'scholarship_type_ids' => 'nullable|array',
-            'scholarship_type_ids.*' => 'exists:scholarship_types,id',
+            'scholarship_types' => 'nullable|array',
+            'scholarship_types.*' => 'string',
             'scholarship_status_filter' => 'nullable|in:active,graduated,inactive,all'
         ]);
 
@@ -354,12 +354,24 @@ class NotificationController extends Controller
         $smsService = new UnifiedSMSService();
         $provider = $smsService->getProvider();
         
+        $messages = [
+            'semaphore' => 'Using Semaphore SMS (₱0.50/message)',
+            'movider' => 'Using Movider SMS ($0.0065/message)',
+            'android' => 'Using Android SMS Gateway (FREE)',
+            'both' => 'Using Semaphore (primary) with Movider backup'
+        ];
+        
+        $balances = [
+            'semaphore' => 'Check Semaphore portal',
+            'movider' => 'Check Movider dashboard',
+            'android' => 'Unlimited',
+            'both' => 'Check Semaphore portal'
+        ];
+        
         return response()->json([
             'provider' => $provider,
-            'message' => $provider === 'android' 
-                ? 'Using Android SMS Gateway (FREE)' 
-                : 'Using Semaphore SMS (₱2.50/message)',
-            'balance' => $provider === 'android' ? 'Unlimited' : 'Check Semaphore portal'
+            'message' => $messages[$provider] ?? 'Unknown provider',
+            'balance' => $balances[$provider] ?? 'Unknown'
         ]);
     }
 
@@ -379,7 +391,6 @@ class NotificationController extends Controller
         
         // Fetch the scholars with their details
         $recipients = Scholar::whereIn('id', $recipientIds)
-            ->with('scholarshipType')
             ->get()
             ->map(function ($scholar) {
                 return [
@@ -389,7 +400,7 @@ class NotificationController extends Controller
                     'phone' => $scholar->contact_number ?? $scholar->phone,
                     'student_id' => $scholar->student_id,
                     'status' => $scholar->status,
-                    'scholarship_type' => optional($scholar->scholarshipType)->name
+                    'scholarship_type' => $scholar->scholarship_type
                 ];
             });
         

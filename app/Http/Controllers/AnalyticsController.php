@@ -140,7 +140,7 @@ class AnalyticsController extends Controller
             'location' => trim("{$scholar->address}, {$scholar->city}, {$scholar->province}"),
             'city' => $scholar->city ?? 'N/A',
             'province' => $scholar->province ?? 'N/A',
-            'scholarship_type' => optional($scholar->scholarshipType)->name ?? 'N/A',
+            'scholarship_type' => $scholar->scholarship_type ?? 'N/A',
             'scholarship_amount' => '₱' . number_format($scholar->scholarship_amount, 2),
             'status' => ucfirst($scholar->status),
             'coordinates' => "{$scholar->latitude}, {$scholar->longitude}",
