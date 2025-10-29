@@ -101,7 +101,7 @@
                             @elseif($col === 'province')
                                 {{ $scholar->province ?? 'N/A' }}
                             @elseif($col === 'scholarship_type')
-                                {{ optional($scholar->scholarshipType)->name ?? 'N/A' }}
+                                {{ $scholar->scholarship_type ?? 'N/A' }}
                             @elseif($col === 'scholarship_amount')
                                 ₱{{ number_format($scholar->scholarship_amount, 2) }}
                             @elseif($col === 'status')

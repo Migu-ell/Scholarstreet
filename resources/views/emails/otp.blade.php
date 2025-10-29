@@ -3,139 +3,63 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OTP Verification - ScholarStreet</title>
-    <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f4f4f4;
-            margin: 0;
-            padding: 0;
-        }
-        .container {
-            max-width: 600px;
-            margin: 40px auto;
-            background-color: #ffffff;
-            border-radius: 10px;
-            overflow: hidden;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        }
-        .header {
-            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-            color: white;
-            padding: 30px;
-            text-align: center;
-        }
-        .header h1 {
-            margin: 0;
-            font-size: 24px;
-        }
-        .header p {
-            margin: 5px 0 0 0;
-            opacity: 0.9;
-            font-size: 14px;
-        }
-        .content {
-            padding: 40px 30px;
-        }
-        .otp-box {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 30px;
-            text-align: center;
-            border-radius: 10px;
-            margin: 30px 0;
-        }
-        .otp-label {
-            font-size: 14px;
-            opacity: 0.9;
-            margin-bottom: 10px;
-        }
-        .otp-code {
-            font-size: 48px;
-            font-weight: bold;
-            letter-spacing: 8px;
-            font-family: 'Courier New', monospace;
-            margin: 10px 0;
-        }
-        .otp-validity {
-            font-size: 12px;
-            opacity: 0.8;
-            margin-top: 10px;
-        }
-        .message {
-            color: #333;
-            line-height: 1.6;
-            margin-bottom: 20px;
-        }
-        .warning {
-            background-color: #fff3cd;
-            border-left: 4px solid #ffc107;
-            padding: 15px;
-            margin: 20px 0;
-            border-radius: 5px;
-        }
-        .warning-icon {
-            font-size: 20px;
-            margin-right: 10px;
-        }
-        .footer {
-            background-color: #f8f9fa;
-            padding: 20px;
-            text-align: center;
-            font-size: 12px;
-            color: #6c757d;
-        }
-        .footer-brand {
-            font-weight: bold;
-            color: #4f46e5;
-            margin-bottom: 5px;
-        }
-    </style>
+    <title>Security Verification - ScholarStreet</title>
 </head>
-<body>
-    <div class="container">
-        <!-- Header -->
-        <div class="header">
-            <h1>🔐 Security Verification</h1>
-            <p>ScholarStreet System</p>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background-color: #f5f5f5; margin: 0; padding: 20px;">
+    <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+
+        <!-- Header with Logo -->
+        <div style="text-align: center; padding: 40px 20px 20px;">
+            <div style="width: 100px; height: 100px; margin: 0 auto 20px; background: #2563eb; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; position: relative;">
+                <span style="font-size: 50px;">🎓</span>
+            </div>
+            <h1 style="margin: 0 0 8px; font-size: 28px; color: #1f2937; font-weight: 600;">ScholarStreet</h1>
+            <p style="margin: 0; color: #6b7280; font-size: 14px;">Scholarship Management System</p>
         </div>
-        
+
+        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 0;">
+
         <!-- Content -->
-        <div class="content">
-            <p class="message">Hello <strong>{{ $name }}</strong>,</p>
-            
-            <p class="message">
-                You have requested to {{ $purpose }} on your ScholarStreet admin account. 
-                To complete this action, please use the verification code below:
+        <div style="padding: 40px 30px;">
+            <h2 style="margin: 0 0 20px; font-size: 22px; color: #1f2937; font-weight: 600;">Security Verification Code</h2>
+
+            <p style="margin: 0 0 20px; color: #374151; line-height: 1.6;">Dear {{ $name }},</p>
+
+            <p style="margin: 0 0 30px; color: #374151; line-height: 1.6;">
+                You have requested to {{ $purpose }}. Please use the following verification code to complete this action:
             </p>
-            
-            <div class="otp-box">
-                <div class="otp-label">Your Verification Code</div>
-                <div class="otp-code">{{ $code }}</div>
-                <div class="otp-validity">⏱️ Valid for 5 minutes</div>
+
+            <!-- OTP Code Box -->
+            <div style="text-align: center; background-color: #f9fafb; border: 2px dashed #d1d5db; border-radius: 8px; padding: 30px; margin: 30px 0;">
+                <p style="margin: 0 0 10px; color: #6b7280; font-size: 13px; text-transform: uppercase; letter-spacing: 1px;">Your Verification Code</p>
+                <p style="margin: 0; font-size: 42px; font-weight: bold; color: #2563eb; letter-spacing: 8px; font-family: 'Courier New', monospace;">{{ $code }}</p>
+                <p style="margin: 10px 0 0; color: #9ca3af; font-size: 12px;">Valid for 5 minutes</p>
             </div>
-            
-            <p class="message">
-                Enter this code in the verification page to complete your {{ $purpose }}.
+
+            <p style="margin: 0 0 20px; color: #374151; line-height: 1.6;">
+                Please enter this code in the verification page to complete your request.
             </p>
-            
-            <div class="warning">
-                <span class="warning-icon">⚠️</span>
-                <strong>Security Notice:</strong> If you did not request this {{ $purpose }}, please ignore this email and ensure your account is secure. Never share this code with anyone.
+
+            <p style="margin: 0; color: #374151; line-height: 1.6;">Thank you!</p>
+
+            <!-- Warning Box -->
+            <div style="background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 16px; margin: 30px 0 0; border-radius: 6px;">
+                <p style="margin: 0; color: #92400e; font-size: 14px; line-height: 1.5;">
+                    <strong>⚠️ Important Reminder:</strong> This code will expire in 5 minutes. Do not share this code with anyone. If you did not request this verification, please ignore this email.
+                </p>
             </div>
-            
-            <p class="message" style="font-size: 12px; color: #6c757d;">
-                This code will expire in 5 minutes. If you need a new code, please initiate the {{ $purpose }} process again.
-            </p>
         </div>
-        
+
         <!-- Footer -->
-        <div class="footer">
-            <div class="footer-brand">ScholarStreet System</div>
-            <p>This is an automated security verification email.</p>
-            <p>Please do not reply to this email.</p>
-            <p>© {{ date('Y') }} ScholarStreet. All rights reserved.</p>
+        <div style="background-color: #f9fafb; padding: 30px; text-align: center; border-top: 1px solid #e5e7eb;">
+            <p style="margin: 0 0 8px; font-weight: 600; color: #1f2937; font-size: 14px;">ScholarStreet System</p>
+            <p style="margin: 0 0 15px; color: #6b7280; font-size: 13px;">This is an automated message from our scholarship management system.</p>
+            <p style="margin: 0; color: #9ca3af; font-size: 12px;">Please do not reply to this email.</p>
+            <p style="margin: 15px 0 0; color: #9ca3af; font-size: 11px;">Email delivered via SendGrid API • {{ date('F j, Y') }} at {{ date('g:i A') }}</p>
+            <p style="margin: 8px 0 0; color: #9ca3af; font-size: 11px;">© {{ date('Y') }} ScholarStreet - Batangas State University. All rights reserved.</p>
         </div>
+
     </div>
 </body>
 </html>
+

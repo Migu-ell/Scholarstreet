@@ -3,25 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Models\Scholar;
-use App\Models\Notification;
 use App\Services\GeocodingService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\DB;
 
 class ScholarController extends Controller
 {
-    // Hardcoded scholarship types - edit these if client needs more
-    private static $scholarshipTypes = [
-        'Academic Excellence',
-        'Athletic Scholarship',
-        'Need-Based Scholarship',
-        'Merit Scholarship',
-        'STEM Scholarship',
-        'Arts Scholarship',
-        'Community Service Scholarship',
-        'Other'
-    ];
+    protected $geocodingService;
+
+    public function __construct(GeocodingService $geocodingService)
+    {
+        $this->geocodingService = $geocodingService;
+    }
 
     public function index(Request $request)
     {
@@ -51,31 +43,33 @@ class ScholarController extends Controller
         // Order by newest first, show 10 per page
         $scholars = $query->orderBy('created_at', 'desc')->paginate(10);
 
-        // Get scholarship types array
-        $scholarshipTypes = self::$scholarshipTypes;
+        // Get scholarship types from config
+        $scholarshipTypes = config('scholarships.types');
 
         return view('scholars.index', compact('scholars', 'scholarshipTypes'));
     }
 
     public function create()
     {
-        $scholarshipTypes = self::$scholarshipTypes;
+        $scholarshipTypes = config('scholarships.types');
         return view('scholars.create', compact('scholarshipTypes'));
     }
 
     public function store(Request $request)
     {
+        $scholarshipTypes = config('scholarships.types');
+
         $request->validate([
             'student_id' => 'required|unique:scholars',
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'middle_name' => 'nullable|string|max:255',
             'email' => 'required|email|max:255',
-            'contact_number' => 'required|string|max:20', // Updated field name
+            'contact_number' => 'required|string|max:20',
             'address' => 'nullable|string',
             'course' => 'required|string|max:255',
             'year_level' => 'required|integer|min:1|max:5',
-            'scholarship_type_id' => 'required|exists:scholarship_types,id',
+            'scholarship_type' => 'required|string|in:' . implode(',', $scholarshipTypes),
             'scholarship_amount' => 'required|numeric|min:0',
             'start_date' => 'required|date',
             'notes' => 'nullable|string'
@@ -85,8 +79,7 @@ class ScholarController extends Controller
 
         // Geocode the address if provided
         if (!empty($data['address'])) {
-            $geocodingService = new GeocodingService();
-            $locationData = $geocodingService->geocodeAddress($data['address']);
+            $locationData = $this->geocodingService->geocodeAddress($data['address']);
 
             if ($locationData['success']) {
                 $data['latitude'] = $locationData['latitude'];
@@ -115,23 +108,25 @@ class ScholarController extends Controller
 
     public function edit(Scholar $scholar)
     {
-        $scholarshipTypes = self::$scholarshipTypes;
+        $scholarshipTypes = config('scholarships.types');
         return view('scholars.edit', compact('scholar','scholarshipTypes'));
     }
 
     public function update(Request $request, Scholar $scholar)
     {
+        $scholarshipTypes = config('scholarships.types');
+
         $request->validate([
             'student_id' => 'required|unique:scholars,student_id,' . $scholar->id,
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'middle_name' => 'nullable|string|max:255',
             'email' => 'required|email|max:255',
-            'contact_number' => 'required|string|max:20', // Updated field name
+            'contact_number' => 'required|string|max:20',
             'address' => 'nullable|string',
             'course' => 'required|string|max:255',
             'year_level' => 'required|integer|min:1|max:5',
-            'scholarship_type_id' => 'required|exists:scholarship_types,id',
+            'scholarship_type' => 'required|string|in:' . implode(',', $scholarshipTypes),
             'scholarship_amount' => 'required|numeric|min:0',
             'start_date' => 'required|date',
             'status' => 'required|in:active,graduated,suspended,inactive',
@@ -142,8 +137,7 @@ class ScholarController extends Controller
 
         // Geocode the address if it has changed
         if (!empty($data['address']) && $data['address'] !== $scholar->address) {
-            $geocodingService = new GeocodingService();
-            $locationData = $geocodingService->geocodeAddress($data['address']);
+            $locationData = $this->geocodingService->geocodeAddress($data['address']);
 
             if ($locationData['success']) {
                 $data['latitude'] = $locationData['latitude'];

@@ -3,19 +3,17 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Session;
-use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 
 class AuthController extends Controller
 {
     public function showLogin()
     {
         // Redirect to dashboard if already logged in
-        if (session('admin_logged_in')) {
+        if (Auth::check()) {
             return redirect()->route('dashboard');
         }
-        
+
         return view('auth.login');
     }
 
@@ -26,27 +24,35 @@ class AuthController extends Controller
             'password' => 'required',
         ]);
 
-        // Check credentials against database
-        $user = User::where('name', $request->username)->first();
+        // Attempt to authenticate using Laravel's Auth system
+        // We use 'name' field instead of 'email' since that's how users are stored
+        $credentials = [
+            'name' => $request->username,
+            'password' => $request->password,
+        ];
 
-        if ($user && Hash::check($request->password, $user->password)) {
-            Session::put('admin_logged_in', true);
-            Session::put('admin_username', $user->name);
-            Session::put('admin_id', $user->id);
-            
-            return redirect()->route('dashboard')->with('success', 'Welcome to ScholarStreet Admin Dashboard!');
+        if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            $request->session()->regenerate();
+
+            return redirect()->intended(route('dashboard'))
+                ->with('success', 'Welcome to ScholarStreet Admin Dashboard!');
         }
 
         return back()->withErrors([
             'login' => 'Invalid username or password.',
-        ])->withInput();
+        ])->withInput($request->only('username'));
     }
 
     public function logout(Request $request)
     {
-        Session::forget('admin_logged_in');
-        Session::forget('admin_username');
-        
-        return redirect()->route('login')->with('success', 'You have been logged out successfully.');
+        Auth::logout();
+
+        // Clear all session data to prevent dual-tab access
+        $request->session()->flush();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')
+            ->with('success', 'You have been logged out successfully.');
     }
 }

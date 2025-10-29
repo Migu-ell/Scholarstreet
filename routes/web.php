@@ -6,6 +6,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AccountSettingsController;
 use App\Http\Controllers\AnalyticsController;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -21,7 +22,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Redirect root to login if not authenticated, otherwise to dashboard
 Route::get('/', function () {
-    if (session('admin_logged_in')) {
+    if (Auth::check()) {
         return redirect()->route('dashboard');
     }
     return redirect()->route('login');
@@ -67,10 +68,10 @@ Route::get('/dashboard', function () {
     $totalAmount = \App\Models\Scholar::where('status', 'active')->sum('scholarship_amount');
     $recentScholars = \App\Models\Scholar::latest()->take(5)->get();
     $pendingNotifications = \App\Models\Notification::where('status', 'pending')->count();
-    
+
     return view('dashboard', compact(
         'totalScholars',
-        'activeScholars', 
+        'activeScholars',
         'graduatedScholars',
         'totalAmount',
         'recentScholars',

@@ -2,225 +2,161 @@
 
 namespace App\Services;
 
+use Exception;
 use Illuminate\Support\Facades\Log;
 
 class UnifiedSMSService
 {
-    private $provider;
-    private $moviderService;
-    private $androidService;
-    private $semaphoreService;
+    protected $iProgService;
+    protected $moviderService;
+    protected $provider;
 
     public function __construct()
     {
-        $this->provider = env('SMS_PROVIDER', 'movider');
+        $this->iProgService = new IProgSMSService();
         $this->moviderService = new MoviderSMSService();
-        $this->androidService = new AndroidSMSGatewayService();
-        $this->semaphoreService = new SemaphoreSMSService();
-
-        Log::info('UnifiedSMSService initialized', [
-            'provider' => $this->provider
-        ]);
+        $this->provider = config('services.sms.provider', 'both');
     }
 
-    /**
-     * Send SMS using configured provider with automatic fallback
-     * 
-     * @param string $phoneNumber
-     * @param string $message
-     * @return array
-     */
-    public function sendSMS($phoneNumber, $message)
+    public function sendSMS($phone, $message)
     {
-        switch ($this->provider) {
-            case 'movider':
-                return $this->sendViaMovider($phoneNumber, $message);
+        Log::info('UnifiedSMSService: Attempting to send SMS', [
+            'phone' => $phone,
+            'provider' => $this->provider
+        ]);
 
-            case 'android':
-                return $this->sendViaAndroid($phoneNumber, $message);
-
-            case 'semaphore':
-                return $this->sendViaSemaphore($phoneNumber, $message);
-
-            case 'both':
-                // Try Semaphore first, fallback to Movider if it fails
-                $result = $this->sendViaSemaphore($phoneNumber, $message);
-                
-                if (!$result['success']) {
-                    Log::warning('Semaphore SMS failed, falling back to Movider', [
-                        'phone' => $phoneNumber,
-                        'error' => $result['message']
-                    ]);
-                    
-                    return $this->sendViaMovider($phoneNumber, $message);
+        if ($this->provider === 'iprog' || $this->provider === 'both') {
+            try {
+                $result = $this->sendViaIProg($phone, $message);
+                if ($result['success']) {
+                    return $result;
                 }
-                
-                return $result;
+                Log::warning('iProg SMS failed, trying fallback', ['error' => $result['error'] ?? 'Unknown error']);
+            } catch (Exception $e) {
+                Log::error('iProg SMS exception: ' . $e->getMessage());
+            }
+        }
 
-            default:
-                Log::error('Invalid SMS provider configured', [
-                    'provider' => $this->provider
+        if ($this->provider === 'movider' || $this->provider === 'both') {
+            try {
+                $result = $this->sendViaMovider($phone, $message);
+                if ($result['success']) {
+                    return $result;
+                }
+                Log::error('Movider SMS also failed', ['error' => $result['error'] ?? 'Unknown error']);
+            } catch (Exception $e) {
+                Log::error('Movider SMS exception: ' . $e->getMessage());
+            }
+        }
+
+        return [
+            'success' => false,
+            'error' => 'All SMS providers failed'
+        ];
+    }
+
+    protected function sendViaIProg($phone, $message)
+    {
+        try {
+            $result = $this->iProgService->sendSMS($phone, $message);
+            
+            if ($result['success']) {
+                Log::info('iProg SMS sent successfully', [
+                    'phone' => $phone,
+                    'message_id' => $result['message_id'] ?? null
                 ]);
                 
                 return [
-                    'success' => false,
-                    'message' => 'Invalid SMS provider configured',
-                    'provider' => 'none'
-                ];
-        }
-    }
-
-    /**
-     * Send SMS via Movider
-     * 
-     * @param string $phoneNumber
-     * @param string $message
-     * @return array
-     */
-    private function sendViaMovider($phoneNumber, $message)
-    {
-        try {
-            return $this->moviderService->sendSMS($phoneNumber, $message);
-        } catch (\Exception $e) {
-            Log::error('Movider SMS exception', [
-                'error' => $e->getMessage()
-            ]);
-
-            return [
-                'success' => false,
-                'message' => $e->getMessage(),
-                'provider' => 'movider'
-            ];
-        }
-    }
-
-    /**
-     * Send SMS via Android Gateway
-     * 
-     * @param string $phoneNumber
-     * @param string $message
-     * @return array
-     */
-    private function sendViaAndroid($phoneNumber, $message)
-    {
-        try {
-            if (!$this->androidService->isAvailable()) {
-                return [
-                    'success' => false,
-                    'message' => 'Android SMS Gateway not configured',
-                    'provider' => 'android'
+                    'success' => true,
+                    'provider' => 'iprog',
+                    'message_id' => $result['message_id'] ?? null,
+                    'credits_used' => $result['credits_used'] ?? 1
                 ];
             }
 
-            return $this->androidService->sendSMS($phoneNumber, $message);
-        } catch (\Exception $e) {
-            Log::error('Android SMS exception', [
-                'error' => $e->getMessage()
-            ]);
-
             return [
                 'success' => false,
-                'message' => $e->getMessage(),
-                'provider' => 'android'
+                'provider' => 'iprog',
+                'error' => $result['error'] ?? 'Unknown iProg error'
+            ];
+        } catch (Exception $e) {
+            Log::error('iProg SMS error: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'provider' => 'iprog',
+                'error' => $e->getMessage()
             ];
         }
     }
 
-    /**
-     * Send SMS via Semaphore
-     * 
-     * @param string $phoneNumber
-     * @param string $message
-     * @return array
-     */
-    private function sendViaSemaphore($phoneNumber, $message)
+    protected function sendViaMovider($phone, $message)
     {
         try {
-            $result = $this->semaphoreService->sendSMS($phoneNumber, $message);
+            $result = $this->moviderService->sendSMS($phone, $message);
             
-            return [
-                'success' => $result['success'],
-                'message' => $result['message'],
-                'message_id' => $result['message_id'] ?? null,
-                'provider' => 'semaphore'
-            ];
-        } catch (\Exception $e) {
-            Log::error('Semaphore SMS exception', [
-                'error' => $e->getMessage()
-            ]);
+            if ($result['success']) {
+                Log::info('Movider SMS sent successfully', [
+                    'phone' => $phone
+                ]);
+                
+                return [
+                    'success' => true,
+                    'provider' => 'movider',
+                    'message_id' => $result['message_id'] ?? null
+                ];
+            }
 
             return [
                 'success' => false,
-                'message' => $e->getMessage(),
-                'provider' => 'semaphore'
+                'provider' => 'movider',
+                'error' => $result['error'] ?? 'Unknown Movider error'
+            ];
+        } catch (Exception $e) {
+            Log::error('Movider SMS error: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'provider' => 'movider',
+                'error' => $e->getMessage()
             ];
         }
     }
 
-    /**
-     * Get current SMS provider
-     * 
-     * @return string
-     */
     public function getProvider()
     {
         return $this->provider;
     }
 
-    /**
-     * Check message status
-     * 
-     * @param string $messageId
-     * @param string $provider
-     * @return array
-     */
-    public function getMessageStatus($messageId, $provider = null)
+    public function checkBalance()
     {
-        $provider = $provider ?? $this->provider;
-
-        switch ($provider) {
-            case 'android':
-                return $this->androidService->getMessageStatus($messageId);
-            
-            case 'semaphore':
-                // Semaphore doesn't have status checking in current implementation
-                return [
-                    'success' => true,
-                    'status' => 'unknown',
-                    'message' => 'Semaphore does not support status checking'
-                ];
-            
-            default:
-                return [
-                    'success' => false,
-                    'status' => 'unknown',
-                    'message' => 'Invalid provider'
-                ];
+        try {
+            return $this->iProgService->checkCredits();
+        } catch (Exception $e) {
+            Log::error('Error checking SMS balance: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'error' => $e->getMessage()
+            ];
         }
     }
 
-    /**
-     * Test SMS sending capability
-     * 
-     * @param string $phoneNumber
-     * @return array
-     */
-    public function testSMS($phoneNumber)
+    public function getMessageStatus($messageId)
     {
-        $testMessage = "Test SMS from ScholarStreet at " . now()->format('Y-m-d H:i:s');
-        
-        Log::info('Testing SMS capability', [
-            'provider' => $this->provider,
-            'phone' => $phoneNumber
-        ]);
+        try {
+            return $this->iProgService->checkSMSStatus($messageId);
+        } catch (Exception $e) {
+            Log::error('Error checking message status: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'error' => $e->getMessage()
+            ];
+        }
+    }
 
-        $result = $this->sendSMS($phoneNumber, $testMessage);
+    public function testSMS($phone = null)
+    {
+        $testPhone = $phone ?? config('services.sms.provider', '09171234567');
+        $message = 'Test SMS from ScholarStreet at ' . now()->format('Y-m-d H:i:s');
         
-        Log::info('SMS test result', [
-            'success' => $result['success'],
-            'provider' => $result['provider']
-        ]);
-
-        return $result;
+        return $this->sendSMS($testPhone, $message);
     }
 }

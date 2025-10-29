@@ -10,17 +10,23 @@ use Barryvdh\DomPDF\Facade\Pdf;
 
 class AnalyticsController extends Controller
 {
+    protected $geocodingService;
+
+    public function __construct(GeocodingService $geocodingService)
+    {
+        $this->geocodingService = $geocodingService;
+    }
+
     /**
      * Display location analytics with optional search
      */
     public function locations(Request $request)
     {
-        $geocodingService = new GeocodingService();
         $searchTerm = $request->get('search', '');
-        
+
         // Base query: scholars with location data
         $query = Scholar::whereNotNull('latitude')->whereNotNull('longitude');
-        
+
         // Apply search filter
         if ($searchTerm) {
             $query->where(function($q) use ($searchTerm) {
@@ -29,10 +35,10 @@ class AnalyticsController extends Controller
                   ->orWhere('address', 'like', "%{$searchTerm}%");
             });
         }
-        
+
         $scholars = $query->get();
-        $scholarsByRegion = $geocodingService->getScholarsByRegionFromCollection($scholars);
-        
+        $scholarsByRegion = $this->geocodingService->getScholarsByRegionFromCollection($scholars);
+
         // If AJAX request, return JSON
         if ($request->ajax()) {
             return response()->json([
@@ -41,7 +47,7 @@ class AnalyticsController extends Controller
                 'total' => $scholars->count()
             ]);
         }
-        
+
         return view('analytics.locations', compact('scholarsByRegion', 'scholars', 'searchTerm'));
     }
 
@@ -53,10 +59,10 @@ class AnalyticsController extends Controller
         $format = $request->get('format', 'pdf'); // pdf or excel
         $searchTerm = $request->get('search', '');
         $columns = $request->get('columns', ['name', 'email', 'phone', 'location']); // selected columns
-        
+
         // Query scholars with location
         $query = Scholar::whereNotNull('latitude')->whereNotNull('longitude');
-        
+
         if ($searchTerm) {
             $query->where(function($q) use ($searchTerm) {
                 $q->where('city', 'like', "%{$searchTerm}%")
@@ -64,13 +70,13 @@ class AnalyticsController extends Controller
                   ->orWhere('address', 'like', "%{$searchTerm}%");
             });
         }
-        
+
         $scholars = $query->get();
-        
+
         if ($format === 'excel') {
             return $this->exportExcel($scholars, $columns, $searchTerm);
         }
-        
+
         return $this->exportPDF($scholars, $columns, $searchTerm);
     }
 
@@ -80,22 +86,22 @@ class AnalyticsController extends Controller
     private function exportExcel($scholars, $columns, $searchTerm)
     {
         $filename = 'scholars_location_' . ($searchTerm ?: 'all') . '_' . date('Y-m-d') . '.csv';
-        
+
         $headers = [
             'Content-Type' => 'text/csv',
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
         ];
-        
+
         $callback = function() use ($scholars, $columns) {
             $file = fopen('php://output', 'w');
-            
+
             // Header row
             $headerRow = [];
             foreach ($columns as $col) {
                 $headerRow[] = ucfirst(str_replace('_', ' ', $col));
             }
             fputcsv($file, $headerRow);
-            
+
             // Data rows
             foreach ($scholars as $scholar) {
                 $row = [];
@@ -104,10 +110,10 @@ class AnalyticsController extends Controller
                 }
                 fputcsv($file, $row);
             }
-            
+
             fclose($file);
         };
-        
+
         return Response::stream($callback, 200, $headers);
     }
 
@@ -117,12 +123,12 @@ class AnalyticsController extends Controller
     private function exportPDF($scholars, $columns, $searchTerm)
     {
         $filename = 'scholars_location_' . ($searchTerm ?: 'all') . '_' . date('Y-m-d') . '.pdf';
-        
+
         $pdf = Pdf::loadView('analytics.exports.location-pdf', compact('scholars', 'columns', 'searchTerm'));
-        
+
         // Set paper size and orientation
         $pdf->setPaper('a4', 'landscape');
-        
+
         // Download the PDF file
         return $pdf->download($filename);
     }

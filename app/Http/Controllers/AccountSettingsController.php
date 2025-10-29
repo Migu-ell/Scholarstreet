@@ -3,19 +3,31 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Session;
-use App\Models\User;
 use App\Models\OtpCode;
 use App\Services\UnifiedSMSService;
+use App\Services\SendGridEmailService;
+use App\Jobs\SendOtpSMS;
+use App\Jobs\SendOtpEmail;
 
 class AccountSettingsController extends Controller
+
 {
+    protected $smsService;
+    protected $emailService;
+
+    public function __construct(UnifiedSMSService $smsService, SendGridEmailService $emailService)
+    {
+        $this->smsService = $smsService;
+        $this->emailService = $emailService;
+    }
+
     public function index()
     {
-        // Get current admin user (in a real app, use Auth::user())
-        $admin = User::first(); // For demo purposes
-        
+        $admin = Auth::user();
+
         return view('account.settings', compact('admin'));
     }
 
@@ -26,8 +38,8 @@ class AccountSettingsController extends Controller
             'current_password' => 'required'
         ]);
 
-        $admin = User::first();
-        
+        $admin = Auth::user();
+
         if (!Hash::check($request->current_password, $admin->password)) {
             return back()->withErrors(['current_password' => 'Current password is incorrect.']);
         }
@@ -42,19 +54,16 @@ class AccountSettingsController extends Controller
         } catch (\Exception $e) {
             return back()->withErrors(['rate_limit' => $e->getMessage()]);
         }
-        
-        // Send SMS via Unified SMS Service
-        $smsService = new UnifiedSMSService();
-        $result = $smsService->sendSMS($admin->phone_number, "ScholarStreet Security Code: {$otp->code}. Valid for 5 minutes. Do not share this code.");
 
-        if ($result['success']) {
-            Session::put('pending_username_change', $request->new_username);
-            Session::put('otp_purpose', 'username_change');
-            
-            return redirect()->route('account.verify-otp')->with('success', "OTP code sent to your phone via {$result['provider']}. Please verify to complete username change.");
-        }
-        
-        return back()->withErrors(['sms' => 'Failed to send OTP. Please try again.']);
+        // Queue SMS to send in background (instant response!)
+        $message = "ScholarStreet Security Code: {$otp->code}. Valid for 5 minutes. Do not share this code.";
+        SendOtpSMS::dispatch($admin->phone_number, $message);
+
+        Session::put('pending_username_change', $request->new_username);
+        Session::put('otp_purpose', 'username_change');
+
+        return redirect()->route('account.verify-otp')
+            ->with('success', "OTP code is being sent to your phone. Please wait a moment and check your messages.");
     }
 
     public function requestPasswordChange(Request $request)
@@ -64,8 +73,8 @@ class AccountSettingsController extends Controller
             'new_password' => 'required|string|min:8|confirmed'
         ]);
 
-        $admin = User::first();
-        
+        $admin = Auth::user();
+
         if (!Hash::check($request->current_password, $admin->password)) {
             return back()->withErrors(['current_password' => 'Current password is incorrect.']);
         }
@@ -80,29 +89,33 @@ class AccountSettingsController extends Controller
         } catch (\Exception $e) {
             return back()->withErrors(['rate_limit' => $e->getMessage()]);
         }
-        
-        // Send SMS via Unified SMS Service
-        $smsService = new UnifiedSMSService();
-        $result = $smsService->sendSMS($admin->phone_number, "ScholarStreet Security Code: {$otp->code}. Valid for 5 minutes. Do not share this code.");
 
-        if ($result['success']) {
-            Session::put('pending_password_change', $request->new_password);
-            Session::put('otp_purpose', 'password_change');
-            
-            return redirect()->route('account.verify-otp')->with('success', "OTP code sent to your phone via {$result['provider']}. Please verify to complete password change.");
-        }
-        
-        return back()->withErrors(['sms' => 'Failed to send OTP. Please try again.']);
+        // Queue SMS to send in background (instant response!)
+        $message = "ScholarStreet Security Code: {$otp->code}. Valid for 5 minutes. Do not share this code.";
+        SendOtpSMS::dispatch($admin->phone_number, $message);
+
+        Session::put('pending_password_change', $request->new_password);
+        Session::put('otp_purpose', 'password_change');
+
+        return redirect()->route('account.verify-otp')
+            ->with('success', "OTP code is being sent to your phone. Please wait a moment and check your messages.");
     }
 
     public function showOtpVerification()
     {
         if (!Session::has('otp_purpose')) {
-            return redirect()->route('account.settings')->withErrors(['error' => 'No pending verification found.']);
+            return redirect()->route('account.settings')
+                ->withErrors(['error' => 'No pending verification found. Please request a new OTP.']);
         }
 
         $purpose = Session::get('otp_purpose');
-        return view('account.verify-otp', compact('purpose'));
+
+        // Prevent browser back button access - use no-cache headers
+        return response()
+            ->view('account.verify-otp', compact('purpose'))
+            ->header('Cache-Control', 'no-cache, no-store, must-revalidate')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', '0');
     }
 
     public function verifyOtp(Request $request)
@@ -116,8 +129,8 @@ class AccountSettingsController extends Controller
             return back()->withErrors(['error' => 'No pending verification found.']);
         }
 
-        $admin = User::first();
-        
+        $admin = Auth::user();
+
         // Find valid OTP code
         $otpRecord = OtpCode::where('user_id', $admin->id)
             ->where('purpose', $purpose)
@@ -137,21 +150,21 @@ class AccountSettingsController extends Controller
             $newUsername = Session::get('pending_username_change');
             $admin->update(['name' => $newUsername]);
             Session::forget(['pending_username_change', 'otp_purpose']);
-            
+
             return redirect()->route('account.settings')->with('success', 'Username changed successfully!');
-            
+
         } elseif ($purpose === 'password_change') {
             $newPassword = Session::get('pending_password_change');
             $admin->update(['password' => Hash::make($newPassword)]);
             Session::forget(['pending_password_change', 'otp_purpose']);
-            
+
             return redirect()->route('account.settings')->with('success', 'Password changed successfully!');
-            
+
         } elseif ($purpose === 'email_change') {
             $newEmail = Session::get('pending_email_change');
             $admin->update(['email' => $newEmail]);
             Session::forget(['pending_email_change', 'otp_purpose']);
-            
+
             return redirect()->route('account.settings')->with('success', 'Email changed successfully!');
         }
 
@@ -165,14 +178,14 @@ class AccountSettingsController extends Controller
             'current_password' => 'required'
         ]);
 
-        $admin = User::first();
-        
+        $admin = Auth::user();
+
         if (!Hash::check($request->current_password, $admin->password)) {
             return back()->withErrors(['current_password' => 'Current password is incorrect.']);
         }
 
         $admin->update(['phone_number' => $request->phone_number]);
-        
+
         return back()->with('success', 'Phone number updated successfully!');
     }
 
@@ -183,8 +196,8 @@ class AccountSettingsController extends Controller
             'current_password' => 'required'
         ]);
 
-        $admin = User::first();
-        
+        $admin = Auth::user();
+
         if (!Hash::check($request->current_password, $admin->password)) {
             return back()->withErrors(['current_password' => 'Current password is incorrect.']);
         }
@@ -199,25 +212,21 @@ class AccountSettingsController extends Controller
         } catch (\Exception $e) {
             return back()->withErrors(['rate_limit' => $e->getMessage()]);
         }
-        
-        // Send OTP via email
-        $emailService = new \App\Services\SendGridEmailService();
+
+        // Queue email to send in background (instant response!)
         $subject = "ScholarStreet - Email Change Verification";
         $content = view('emails.otp', [
             'code' => $otp->code,
             'purpose' => 'email change',
             'name' => $admin->name
         ])->render();
-        
-        $result = $emailService->sendEmail($admin->email, $subject, $content);
 
-        if ($result['success']) {
-            Session::put('pending_email_change', $request->new_email);
-            Session::put('otp_purpose', 'email_change');
-            
-            return redirect()->route('account.verify-otp')->with('success', "OTP code sent to your current email ({$admin->email}). Please verify to complete email change.");
-        }
-        
-        return back()->withErrors(['email' => 'Failed to send OTP. Please try again.']);
+        SendOtpEmail::dispatch($admin->email, $subject, $content);
+
+        Session::put('pending_email_change', $request->new_email);
+        Session::put('otp_purpose', 'email_change');
+
+        return redirect()->route('account.verify-otp')
+            ->with('success', "OTP code is being sent to your current email ({$admin->email}). Please check your inbox.");
     }
 }

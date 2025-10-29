@@ -14,27 +14,27 @@
             <!-- Search Input -->
             <div class="flex-1">
                 <label class="block text-sm font-medium text-gray-700 mb-2">🔍 Search Location</label>
-                <input 
-                    type="text" 
-                    id="searchInput" 
-                    placeholder="Search by city, province, or address (e.g., Manila, Quezon City)..." 
+                <input
+                    type="text"
+                    id="searchInput"
+                    placeholder="Search by city, province, or address (e.g., Manila, Quezon City)..."
                     value="{{ $searchTerm ?? '' }}"
                     class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
                 <p class="text-xs text-gray-500 mt-1">Results update automatically as you type</p>
             </div>
-            
+
             <!-- Export Button -->
             <div>
-                <button 
-                    id="exportBtn" 
+                <button
+                    id="exportBtn"
                     class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-md font-medium whitespace-nowrap"
                 >
                     📥 Export / Print
                 </button>
             </div>
         </div>
-        
+
         <!-- Results Count -->
         <div id="resultsCount" class="mt-4 text-sm text-gray-600">
             <strong>Showing:</strong> <span id="countText">{{ $scholars->count() }} scholars with location data</span>
@@ -51,7 +51,7 @@
 
             <form id="exportForm" action="{{ route('analytics.locations.export') }}" method="GET" target="_blank">
                 <input type="hidden" name="search" id="exportSearch" value="{{ $searchTerm ?? '' }}">
-                
+
                 <!-- Format Selection -->
                 <div class="mb-6">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Export Format</label>
@@ -142,74 +142,73 @@
         <a href="{{ route('scholars.create') }}" class="inline-flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-md">➕ Add Scholar</a>
     </div>
 
-<script>
-// Search functionality
-let searchTimeout;
-const searchInput = document.getElementById('searchInput');
-const contentArea = document.getElementById('contentArea');
-const countText = document.getElementById('countText');
-const initialSearchTerm = searchInput.dataset.initialSearch || '';
+    <script>
+        // Search functionality
+        let searchTimeout;
+        const searchInput = document.getElementById('searchInput');
+        const contentArea = document.getElementById('contentArea');
+        const countText = document.getElementById('countText');
+        const initialSearchTerm = searchInput.dataset.initialSearch || '';
 
-searchInput.addEventListener('input', function() {
-    clearTimeout(searchTimeout);
-    const query = this.value.trim();
-    
-    searchTimeout = setTimeout(() => {
-        performSearch(query);
-    }, 300); // Debounce 300ms
-});
+        searchInput.addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            const query = this.value.trim();
 
-async function performSearch(query) {
-    try {
-        const url = new URL(window.location.href);
-        url.searchParams.set('search', query);
-        
-        const response = await fetch(url, {
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'Accept': 'application/json'
+            searchTimeout = setTimeout(() => {
+                performSearch(query);
+            }, 800); // Increased debounce to 800ms - wait longer before searching
+        });
+
+        async function performSearch(query) {
+            try {
+                // Compare with current URL search parameter
+                const currentSearch = new URLSearchParams(window.location.search).get('search') || '';
+                
+                // Only reload if the search actually changed
+                if (query === currentSearch) {
+                    return; // Don't reload if search hasn't changed
+                }
+
+                const url = new URL(window.location.href);
+                
+                // If query is empty, remove the search parameter
+                if (query === '') {
+                    url.searchParams.delete('search');
+                } else {
+                    url.searchParams.set('search', query);
+                }
+
+                // Reload page to show filtered results
+                window.location.href = url.toString();
+
+            } catch (error) {
+                console.error('Search error:', error);
+            }
+        }
+
+        // Export modal
+        const exportBtn = document.getElementById('exportBtn');
+        const exportModal = document.getElementById('exportModal');
+        const closeModal = document.getElementById('closeModal');
+        const cancelExport = document.getElementById('cancelExport');
+
+        exportBtn.addEventListener('click', () => {
+            exportModal.classList.remove('hidden');
+        });
+
+        closeModal.addEventListener('click', () => {
+            exportModal.classList.add('hidden');
+        });
+
+        cancelExport.addEventListener('click', () => {
+            exportModal.classList.add('hidden');
+        });
+
+        // Close modal on background click
+        exportModal.addEventListener('click', (e) => {
+            if (e.target === exportModal) {
+                exportModal.classList.add('hidden');
             }
         });
-        
-        if (!response.ok) throw new Error('Search failed');
-        
-        const data = await response.json();
-        countText.textContent = `${data.total} scholars` + (query ? ` matching "${query}"` : ' with location data');
-        document.getElementById('exportSearch').value = query;
-        
-        // Reload page to show filtered results
-        if (query !== initialSearchTerm) {
-            window.location.href = url.toString();
-        }
-        
-    } catch (error) {
-        console.error('Search error:', error);
-    }
-}
-
-// Export modal
-const exportBtn = document.getElementById('exportBtn');
-const exportModal = document.getElementById('exportModal');
-const closeModal = document.getElementById('closeModal');
-const cancelExport = document.getElementById('cancelExport');
-
-exportBtn.addEventListener('click', () => {
-    exportModal.classList.remove('hidden');
-});
-
-closeModal.addEventListener('click', () => {
-    exportModal.classList.add('hidden');
-});
-
-cancelExport.addEventListener('click', () => {
-    exportModal.classList.add('hidden');
-});
-
-// Close modal on background click
-exportModal.addEventListener('click', (e) => {
-    if (e.target === exportModal) {
-        exportModal.classList.add('hidden');
-    }
-});
-</script>
+    </script>
 @endsection

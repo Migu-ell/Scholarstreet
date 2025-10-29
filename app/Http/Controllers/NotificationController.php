@@ -2,17 +2,25 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Models\Notification;
 use App\Models\Scholar;
 use App\Services\UnifiedSMSService;
 use App\Services\SendGridEmailService;
+use App\Jobs\SendBulkNotification;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 
 class NotificationController extends Controller
 {
+    protected $smsService;
+    protected $emailService;
+
+    public function __construct(UnifiedSMSService $smsService, SendGridEmailService $emailService)
+    {
+        $this->smsService = $smsService;
+        $this->emailService = $emailService;
+    }
+
     /**
      * Display a listing of notifications
      */
@@ -21,7 +29,7 @@ class NotificationController extends Controller
         // Removed with('scholar') since notifications now store recipients array instead of single scholar relation
         $notifications = Notification::orderBy('created_at', 'desc')
             ->paginate(15);
-            
+
         return view('notifications.index', compact('notifications'));
     }
 
@@ -53,15 +61,19 @@ class NotificationController extends Controller
             'subject' => $request->subject,
             'message' => $request->message,
             'recipients' => $request->recipients,
-            'status' => $request->send_immediately ? 'sending' : 'draft'
+            'status' => $request->send_immediately ? 'queued' : 'draft'
         ]);
 
         if ($request->send_immediately) {
-            $this->sendNotification($notification);
+            // Queue bulk notification to send in background (instant response!)
+            SendBulkNotification::dispatch($notification->id, $request->type);
+
+            return redirect()->route('notifications.index')
+                ->with('success', 'Notification is being sent to ' . count($request->recipients) . ' scholars. This may take a few moments.');
         }
 
         return redirect()->route('notifications.create')
-            ->with('success', 'Notification created and sent successfully!');
+            ->with('success', 'Notification saved as draft!');
     }
 
     /**
@@ -73,11 +85,11 @@ class NotificationController extends Controller
             $scholars = Scholar::whereIn('id', $notification->recipients)->get();
             $emailStats = ['success_count' => 0, 'failed_count' => 0];
             $smsStats = ['success_count' => 0, 'failed_count' => 0];
-            
+
             if ($notification->type === 'email' || $notification->type === 'both') {
                 $emailStats = $this->sendEmailNotification($notification, $scholars);
             }
-            
+
             if ($notification->type === 'sms' || $notification->type === 'both') {
                 $smsStats = $this->sendSMSNotification($notification, $scholars);
             }
@@ -92,7 +104,7 @@ class NotificationController extends Controller
                 'success_count' => $totalSuccess,
                 'failed_count' => $totalFailed
             ]);
-            
+
         } catch (\Exception $e) {
             $notification->update(['status' => 'failed']);
             throw $e;
@@ -104,27 +116,25 @@ class NotificationController extends Controller
      */
     private function sendEmailNotification(Notification $notification, $scholars)
     {
-        $emailService = new SendGridEmailService();
-        
         // Create HTML template
         $htmlContent = view('emails.notification', [
             'subject' => $notification->subject,
             'message' => $notification->message,
             'app_name' => config('app.name')
         ])->render();
-        
+
         $successCount = 0;
         $failCount = 0;
-        
+
         // Send to each scholar individually
         foreach ($scholars as $scholar) {
             if ($scholar->email) {
-                $result = $emailService->sendEmail(
+                $result = $this->emailService->sendEmail(
                     $scholar->email,
                     $notification->subject,
                     $htmlContent
                 );
-                
+
                 if ($result['success']) {
                     $successCount++;
                 } else {
@@ -132,7 +142,7 @@ class NotificationController extends Controller
                 }
             }
         }
-        
+
         // Log results
         Log::info("Email notification processed", [
             'notification_id' => $notification->id,
@@ -140,7 +150,7 @@ class NotificationController extends Controller
             'failed' => $failCount,
             'total' => count($scholars)
         ]);
-        
+
         return [
             'success_count' => $successCount,
             'failed_count'  => $failCount,
@@ -152,9 +162,8 @@ class NotificationController extends Controller
      */
     private function sendSMSNotification(Notification $notification, $scholars)
     {
-        $smsService = new UnifiedSMSService();
         $phoneNumbers = [];
-        
+
         // Collect all valid phone numbers
         foreach ($scholars as $scholar) {
             if ($scholar->contact_number || $scholar->phone) {
@@ -164,7 +173,7 @@ class NotificationController extends Controller
                 }
             }
         }
-        
+
         if (empty($phoneNumbers)) {
             Log::warning('SMS notification skipped - no valid phone numbers', [
                 'notification_id' => $notification->id
@@ -174,32 +183,32 @@ class NotificationController extends Controller
                 'failed_count' => 0,
             ];
         }
-        
+
         // Create SMS message with subject
         $smsMessage = $notification->subject . "\n\n" . $notification->message . "\n\n- ScholarStreet";
-        
+
         // Send SMS to each recipient individually
         $successCount = 0;
         $failCount = 0;
-        
+
         foreach ($phoneNumbers as $phone) {
-            $result = $smsService->sendSMS($phone, $smsMessage);
+            $result = $this->smsService->sendSMS($phone, $smsMessage);
             if ($result['success']) {
                 $successCount++;
             } else {
                 $failCount++;
             }
         }
-        
+
         // Log the results
         \Illuminate\Support\Facades\Log::info("SMS Notification Results", [
             'notification_id' => $notification->id,
             'total_recipients' => count($phoneNumbers),
             'successful' => $successCount,
             'failed' => $failCount,
-            'provider' => $smsService->getProvider()
+            'provider' => $this->smsService->getProvider()
         ]);
-        
+
         return [
             'success_count' => $successCount,
             'failed_count' => $failCount,
@@ -243,26 +252,24 @@ class NotificationController extends Controller
 
         // Determine which scholars to send to based on recipient type
         $recipientIds = $this->getRecipientIds($request);
-        
+
         if (empty($recipientIds)) {
             return back()->with('error', 'No scholars matched your selection criteria.');
         }
-        
+
         $notification = Notification::create([
             'type' => $request->type ?? 'email',
             'subject' => $request->subject,
             'message' => $request->message,
             'recipients' => $recipientIds,
-            'status' => 'sending'
+            'status' => 'queued'
         ]);
 
-        try {
-            $this->sendNotification($notification);
-            $count = count($recipientIds);
-            return back()->with('success', "Announcement sent to {$count} scholar(s)!");
-        } catch (\Exception $e) {
-            return back()->with('error', 'Failed to send announcement: ' . $e->getMessage());
-        }
+        // Queue bulk notification to send in background
+        SendBulkNotification::dispatch($notification->id, $request->type ?? 'email');
+
+        $count = count($recipientIds);
+        return back()->with('success', "Announcement is being sent to {$count} scholar(s). This may take a few moments.");
     }
 
     /**
@@ -271,35 +278,35 @@ class NotificationController extends Controller
     private function getRecipientIds(Request $request)
     {
         $recipientType = $request->input('recipients');
-        
+
         switch ($recipientType) {
             case 'all_active':
                 return Scholar::where('status', 'active')->pluck('id')->toArray();
-                
+
             case 'all_graduated':
                 return Scholar::where('status', 'graduated')->pluck('id')->toArray();
-                
+
             case 'all_inactive':
                 return Scholar::where('status', 'inactive')->pluck('id')->toArray();
-                
+
             case 'all_scholars':
                 return Scholar::pluck('id')->toArray();
-                
+
             case 'by_scholarship':
                 $types = $request->input('scholarship_types', []);
                 $statusFilter = $request->input('scholarship_status_filter', 'active');
-                
+
                 $query = Scholar::whereIn('scholarship_type', $types);
-                
+
                 if ($statusFilter !== 'all') {
                     $query->where('status', $statusFilter);
                 }
-                
+
                 return $query->pluck('id')->toArray();
-                
+
             case 'specific':
                 return $request->input('scholar_ids', []);
-                
+
             default:
                 // Default to all active scholars
                 return Scholar::where('status', 'active')->pluck('id')->toArray();
@@ -324,26 +331,24 @@ class NotificationController extends Controller
 
         // Use the same recipient selection logic
         $recipientIds = $this->getRecipientIds($request);
-        
+
         if (empty($recipientIds)) {
             return back()->with('error', 'No scholars matched your selection criteria.');
         }
-        
+
         $notification = Notification::create([
             'type' => 'sms',
             'subject' => $request->subject,
             'message' => $request->message,
             'recipients' => $recipientIds,
-            'status' => 'sending'
+            'status' => 'queued'
         ]);
 
-        try {
-            $this->sendNotification($notification);
-            $count = count($recipientIds);
-            return back()->with('success', "SMS announcement sent to {$count} scholar(s)!");
-        } catch (\Exception $e) {
-            return back()->with('error', 'Failed to send SMS: ' . $e->getMessage());
-        }
+        // Queue bulk SMS notification to send in background
+        SendBulkNotification::dispatch($notification->id, 'sms');
+
+        $count = count($recipientIds);
+        return back()->with('success', "SMS announcement is being sent to {$count} scholar(s). This may take a few moments.");
     }
 
     /**
@@ -351,23 +356,22 @@ class NotificationController extends Controller
      */
     public function checkSMSBalance()
     {
-        $smsService = new UnifiedSMSService();
-        $provider = $smsService->getProvider();
-        
+        $provider = $this->smsService->getProvider();
+
         $messages = [
             'semaphore' => 'Using Semaphore SMS (₱0.50/message)',
             'movider' => 'Using Movider SMS ($0.0065/message)',
             'android' => 'Using Android SMS Gateway (FREE)',
             'both' => 'Using Semaphore (primary) with Movider backup'
         ];
-        
+
         $balances = [
             'semaphore' => 'Check Semaphore portal',
             'movider' => 'Check Movider dashboard',
             'android' => 'Unlimited',
             'both' => 'Check Semaphore portal'
         ];
-        
+
         return response()->json([
             'provider' => $provider,
             'message' => $messages[$provider] ?? 'Unknown provider',
@@ -382,13 +386,13 @@ class NotificationController extends Controller
     {
         // Get the recipient IDs from the notification
         $recipientIds = $notification->recipients;
-        
+
         if (empty($recipientIds) || !is_array($recipientIds)) {
             return response()->json([
                 'recipients' => []
             ]);
         }
-        
+
         // Fetch the scholars with their details
         $recipients = Scholar::whereIn('id', $recipientIds)
             ->get()
@@ -403,7 +407,7 @@ class NotificationController extends Controller
                     'scholarship_type' => $scholar->scholarship_type
                 ];
             });
-        
+
         return response()->json([
             'recipients' => $recipients
         ]);
