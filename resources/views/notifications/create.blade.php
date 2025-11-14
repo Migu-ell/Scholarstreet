@@ -30,29 +30,29 @@
     <div class="mb-8">
         <div class="flex items-center justify-between flex-wrap gap-4">
             <div>
-                <h1 class="text-2xl font-semibold text-gray-800 mb-1">📨 Compose Notification</h1>
+                <h1 class="text-2xl font-semibold text-gray-800 mb-1">Compose Notification</h1>
                 <p class="text-gray-600 text-sm">Send announcements to scholars via Email and/or SMS.</p>
             </div>
-            <a href="{{ route('notifications.index') }}" class="inline-flex items-center gap-1 bg-gray-600 hover:bg-gray-700 text-white text-sm font-medium px-4 py-2 rounded-md">📋 View All</a>
+            <a href="{{ route('notifications.index') }}" class="inline-flex items-center gap-1 bg-gray-600 hover:bg-gray-700 text-white text-sm font-medium px-4 py-2 rounded-md">View All</a>
         </div>
     </div>
 
     <!-- Quick Announcement Card -->
     <div class="bg-white rounded-lg shadow-md p-6 mb-8">
-        <h2 class="text-xl font-semibold mb-4 text-blue-600">📢 Quick Announcement</h2>
+    <h2 class="text-xl font-semibold mb-4 text-[#d10000]">Quick Announcement</h2>
         
         <form action="{{ route('notifications.quick-announcement') }}" method="POST">
             @csrf
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">Subject</label>
-                    <input type="text" name="subject" id="subject" maxlength="120" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" 
-                           placeholder="e.g., Scholarship Payment Ready" required>
+              <input type="text" name="subject" id="subject" maxlength="120" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#009933]" 
+                  placeholder="e.g., Scholarship Payment Ready" required>
                     <div id="subject-counter" class="mt-1 text-xs text-gray-500">0 / 120</div>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">Send To</label>
-                    <select name="recipients" id="recipientType" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <select name="recipients" id="recipientType" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#009933]">
                         <option value="all_active">All Active Scholars</option>
                         <option value="all_graduated">All Graduated Scholars</option>
                         <option value="all_inactive">All Inactive/Suspended Scholars</option>
@@ -64,20 +64,20 @@
             </div>
             
             <!-- Filter by Scholarship Type (shown when "Filter by Scholarship Type" is chosen) -->
-            <div id="scholarshipTypeFilter" class="hidden mt-4 p-4 bg-blue-50 border border-blue-300 rounded-md">
-                <label class="block text-sm font-medium text-blue-800 mb-3">📚 Select Scholarship Type(s)</label>
+            <div id="scholarshipTypeFilter" class="hidden mt-4 p-4 bg-red-50 border border-red-300 rounded-md">
+                <label class="block text-sm font-medium text-red-800 mb-3">📚 Select Scholarship Type(s)</label>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     @php
                         $scholarshipTypes = ['Academic Excellence', 'Athletic Scholarship', 'Need-Based Scholarship', 'Merit Scholarship', 'STEM Scholarship', 'Arts Scholarship', 'Community Service Scholarship', 'Other'];
                     @endphp
                     @foreach($scholarshipTypes as $type)
-                        <label class="flex items-center gap-2 p-3 bg-white hover:bg-blue-100 rounded border border-blue-200 cursor-pointer">
-                            <input type="checkbox" name="scholarship_types[]" value="{{ $type }}" class="scholarship-type-checkbox h-4 w-4 text-blue-600 border-gray-300 rounded">
+                        <label class="flex items-center gap-2 p-3 bg-white hover:bg-red-100 rounded border border-red-200 cursor-pointer">
+                            <input type="checkbox" name="scholarship_types[]" value="{{ $type }}" class="scholarship-type-checkbox h-4 w-4 text-[#d10000] border-gray-300 rounded">
                             <div class="text-sm font-medium text-gray-800">{{ $type }}</div>
                         </label>
                     @endforeach
                 </div>
-                <div class="mt-3 text-xs text-blue-700">
+                <div class="mt-3 text-xs text-red-700">
                     <strong>Note:</strong> Select one or more scholarship types to send to those scholars only.
                 </div>
             </div>
@@ -150,7 +150,7 @@
             
             <div class="mt-4">
                 <label class="block text-sm font-medium text-gray-700 mb-2">Message</label>
-                <textarea name="message" id="message" rows="6" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                <textarea name="message" id="message" rows="6" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#009933]" 
                           placeholder="Dear scholars, your scholarship payment is ready for pickup. Please visit the office from 9 AM to 5 PM with your valid ID." required></textarea>
                 <div class="flex flex-wrap items-center gap-4 mt-2 text-xs">
                     <span id="message-counter" class="text-gray-500">0 chars</span>
@@ -162,15 +162,15 @@
             <div id="live-preview" class="hidden mt-6 border border-dashed border-gray-300 rounded-lg p-4 bg-gray-50">
                 <div class="flex items-center justify-between mb-2 text-xs text-gray-500">
                     <span>Live Preview</span>
-                    <button type="button" id="toggle-preview" class="text-blue-600 hover:underline">Hide</button>
+                    <button type="button" id="toggle-preview" class="text-[#d10000] hover:underline">Hide</button>
                 </div>
                 <h4 class="font-semibold mb-2" id="preview-subject">(Subject)</h4>
                 <pre id="preview-message" class="whitespace-pre-wrap text-sm leading-relaxed"></pre>
             </div>
-            <button type="button" id="show-preview" class="mt-4 text-xs text-blue-600 hover:underline">Show Live Preview</button>
+            <button type="button" id="show-preview" class="mt-4 text-xs text-[#d10000] hover:underline">Show Live Preview</button>
             
             <div class="mt-6 flex gap-4">
-                <button type="submit" name="type" value="email" class="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition duration-200">
+                <button type="submit" name="type" value="email" class="bg-[#009933] text-white px-6 py-2 rounded-md hover:bg-[#007722] transition duration-200">
                     📧 Send Email to All
                 </button>
                 <button type="button" onclick="sendSMSToAll()" class="bg-green-600 text-white px-6 py-2 rounded-md hover:bg-green-700 transition duration-200">
@@ -185,13 +185,13 @@
 
     <!-- Common Message Templates -->
     <div class="bg-white rounded-lg shadow-md p-6 mb-8">
-        <h2 class="text-xl font-semibold mb-4 text-green-600">📝 Message Templates</h2>
+        <h2 class="text-xl font-semibold mb-4 text-green-600">Message Templates</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             
-            <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition duration-200">
+                <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition duration-200">
                 <h3 class="font-semibold text-gray-800 mb-2">💰 Payment Ready</h3>
                 <p class="text-sm text-gray-600 mb-3">For scholars whose payments are ready for pickup</p>
-                <button onclick="useTemplate('payment')" class="text-blue-600 text-sm hover:underline">Use Template</button>
+                <button onclick="useTemplate('payment')" class="text-[#d10000] text-sm hover:underline">Use Template</button>
             </div>
             
             <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition duration-200">

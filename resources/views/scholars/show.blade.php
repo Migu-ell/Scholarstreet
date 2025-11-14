@@ -3,36 +3,36 @@
 @section('title', $scholar->full_name . ' - Scholar Details')
 
 @section('content')
-    <div class="bg-blue-600 text-white rounded-lg p-6 mb-6 shadow-sm">
-        <h1 class="text-2xl font-semibold flex items-center gap-2">👤 {{ $scholar->full_name }}</h1>
-    <p class="text-blue-100">Scholar Details - {{ $scholar->scholarship_type ?? 'N/A' }}</p>
+    <div class="bg-[#d10000] text-white rounded-lg p-6 mb-6 shadow-sm">
+        <h1 class="text-2xl font-semibold flex items-center gap-2"> {{ $scholar->full_name }}</h1>
+    <p class="text-red-100">Scholar Details - {{ $scholar->scholarship_type ?? 'N/A' }}</p>
         <p class="mt-2 text-sm">Status: <span class="font-semibold @if($scholar->status=='active') text-green-200 @elseif($scholar->status=='graduated') text-white @elseif($scholar->status=='suspended') text-yellow-200 @endif">{{ ucfirst($scholar->status) }}</span></p>
     </div>
 
     <div class="bg-white rounded-lg p-6 shadow-sm">
         <!-- Action Buttons -->
         <div class="flex flex-wrap gap-3 mb-8">
-            <a href="{{ route('scholars.index') }}" class="inline-flex items-center gap-1 bg-gray-600 hover:bg-gray-700 text-white text-sm font-medium px-4 py-2 rounded-md">📋 All Scholars</a>
-            <a href="{{ route('scholars.edit', $scholar) }}" class="inline-flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-md">✏️ Edit Scholar</a>
-            <a href="{{ route('notifications.create') }}" class="inline-flex items-center gap-1 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium px-4 py-2 rounded-md">📧 Send Notification</a>
-            @if($scholar->status == 'active')
+            <a href="{{ route('scholars.index') }}" class="inline-flex items-center gap-1 bg-gray-600 hover:bg-gray-700 text-white text-sm font-medium px-4 py-2 rounded-md"> All Scholars</a>
+            <a href="{{ route('scholars.edit', $scholar) }}" class="inline-flex items-center gap-1 bg-[#009933] hover:bg-[#007722] text-white text-sm font-medium px-4 py-2 rounded-md"> Edit Scholar</a>
+            <a href="{{ route('notifications.create') }}" class="inline-flex items-center gap-1 bg-[#009933] hover:bg-[#007722] text-white text-sm font-medium px-4 py-2 rounded-md"> Send Notification</a>
+                @if($scholar->status == 'active')
                 <form action="{{ route('scholars.graduate', $scholar) }}" method="POST" onsubmit="return confirm('Mark this scholar as graduated?')">
                     @csrf
                     @method('PATCH')
-                    <button type="submit" class="inline-flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white text-sm font-medium px-4 py-2 rounded-md">🎓 Mark as Graduated</button>
+                    <button type="submit" class="inline-flex items-center gap-1 bg-[#009933] hover:bg-[#007722] text-white text-sm font-medium px-4 py-2 rounded-md"> Mark as Graduated</button>
                 </form>
             @endif
             <form action="{{ route('scholars.destroy', $scholar) }}" method="POST" onsubmit="return confirm('Delete this scholar? This cannot be undone.')">
                 @csrf
                 @method('DELETE')
-                <button type="submit" class="inline-flex items-center gap-1 bg-red-600 hover:bg-red-700 text-white text-sm font-medium px-4 py-2 rounded-md">🗑️ Delete Scholar</button>
+                <button type="submit" class="inline-flex items-center gap-1 bg-red-600 hover:bg-red-700 text-white text-sm font-medium px-4 py-2 rounded-md"> Delete Scholar</button>
             </form>
         </div>
 
         <!-- Scholar Information Grid -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
             <!-- Personal Information -->
-            <div class="bg-gray-50 p-5 rounded-lg border-l-4 border-blue-600">
+            <div class="bg-gray-50 p-5 rounded-lg border-l-4 border-[#d10000]">
                 <h3 class="font-semibold text-lg mb-4 flex items-center gap-2">👤 Personal Information</h3>
                 <div class="text-sm text-gray-600 mb-2 font-semibold">Full Name</div>
                 <div class="mb-4">{{ $scholar->full_name }}</div>
@@ -45,7 +45,7 @@
             </div>
 
             <!-- Academic Information -->
-            <div class="bg-gray-50 p-5 rounded-lg border-l-4 border-blue-600">
+            <div class="bg-gray-50 p-5 rounded-lg border-l-4 border-[#d10000]">
                 <h3 class="font-semibold text-lg mb-4 flex items-center gap-2">📚 Academic Information</h3>
                 <div class="text-sm text-gray-600 mb-2 font-semibold">Course/Program</div>
                 <div class="mb-4">{{ $scholar->course }}</div>
@@ -61,7 +61,7 @@
         </div>
 
         <!-- Scholarship Information -->
-        <div class="bg-gray-50 p-6 rounded-lg border-l-4 border-blue-600 mb-10">
+    <div class="bg-gray-50 p-6 rounded-lg border-l-4 border-[#d10000] mb-10">
             <h3 class="font-semibold text-lg mb-4 flex items-center gap-2">🎓 Scholarship Information</h3>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
@@ -70,7 +70,7 @@
                 </div>
                 <div>
                     <div class="text-sm text-gray-600 mb-1 font-semibold">Amount</div>
-                    <div class="text-lg font-bold text-green-600">₱{{ number_format($scholar->scholarship_amount, 2) }}</div>
+                    <div class="text-lg font-bold text-[#009933]">₱{{ number_format($scholar->scholarship_amount, 2) }}</div>
                 </div>
                 <div>
                     <div class="text-sm text-gray-600 mb-1 font-semibold">Status</div>

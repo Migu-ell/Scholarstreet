@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ScholarStreet - Admin Dashboard</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
     <style>
         * {
             margin: 0;
@@ -13,7 +14,7 @@
 
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #f5f5f5;
             min-height: 100vh;
             padding: 20px;
         }
@@ -28,7 +29,7 @@
         }
 
         .header {
-            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            background: #d10000;
             color: white;
             padding: 30px;
             text-align: center;
@@ -78,10 +79,6 @@
             border-left-color: #f59e0b;
         }
 
-        .stat-card.amount {
-            border-left-color: #ef4444;
-        }
-
         .stat-number {
             font-size: 2.5rem;
             font-weight: bold;
@@ -91,7 +88,6 @@
         .scholars .stat-number { color: #3b82f6; }
         .active .stat-number { color: #10b981; }
         .graduated .stat-number { color: #f59e0b; }
-        .amount .stat-number { color: #ef4444; }
 
         .stat-label {
             color: #64748b;
@@ -134,7 +130,20 @@
         .action-card h3 {
             font-size: 1.2rem;
             margin-bottom: 10px;
-            color: #1e293b;
+            color: #d10000;
+            display: flex;
+            align-items: center;
+        }
+        
+        .action-card h3::before {
+            content: '';
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            margin-right: 10px;
+            background-size: contain;
+            background-repeat: no-repeat;
+            filter: invert(19%) sepia(99%) saturate(7404%) hue-rotate(0deg) brightness(90%) contrast(124%);
         }
 
         .action-card p {
@@ -146,7 +155,7 @@
         .btn {
             display: inline-block;
             padding: 12px 24px;
-            background: #4f46e5;
+            background: #009933;
             color: white;
             text-decoration: none;
             border-radius: 8px;
@@ -155,7 +164,7 @@
         }
 
         .btn:hover {
-            background: #4338ca;
+            background: #007722;
         }
 
         .btn-secondary {
@@ -246,9 +255,12 @@
         <!-- Header -->
         <div class="header">
             <div style="display: flex; justify-content: space-between; align-items: center;">
-                <div>
-                    <h1>🎓 ScholarStreet Admin Dashboard</h1>
-                    <p>Scholarship Management System - Comprehensive Overview</p>
+                <div style="display: flex; align-items: center;">
+                    <img src="{{ asset('images/logo.png') }}" alt="ScholarStreet Logo" style="height: 60px; margin-right: 20px;">
+                    <div>
+                        <h1>ScholarStreet Admin Dashboard</h1>
+                        <p>Scholarship Management System - Comprehensive Overview</p>
+                    </div>
                 </div>
                 <div>
                     <span style="opacity: 0.8; margin-right: 15px;">Welcome, {{ session('admin_username', 'Admin') }}!</span>
@@ -269,56 +281,56 @@
         <div class="stats-grid">
             <div class="stat-card scholars">
                 <div class="stat-number">{{ $totalScholars }}</div>
-                <div class="stat-label">👥 Total Scholars</div>
+                <div class="stat-label">Total Scholars</div>
             </div>
             <div class="stat-card active">
                 <div class="stat-number">{{ $activeScholars }}</div>
-                <div class="stat-label">✅ Active Scholars</div>
+                <div class="stat-label">Active Scholars</div>
             </div>
             <div class="stat-card graduated">
                 <div class="stat-number">{{ $graduatedScholars }}</div>
-                <div class="stat-label">🎓 Graduated Scholars</div>
-            </div>
-            <div class="stat-card amount">
-                <div class="stat-number">₱{{ number_format($totalAmount, 2) }}</div>
-                <div class="stat-label">💰 Total Active Scholarship Amount</div>
+                <div class="stat-label">Graduated Scholars</div>
             </div>
         </div>
 
         <!-- Quick Actions -->
         <div class="actions-section">
-            <h2 class="actions-title">🚀 Quick Actions</h2>
+            <h2 class="actions-title">Quick Actions</h2>
             <div class="actions-grid">
                 <div class="action-card">
-                    <h3>📋 Manage Scholars</h3>
+                    <h3>
+                        <img src="{{ asset('images/scholars-icon.svg') }}" alt="" style="width: 24px; height: 24px; margin-right: 10px;">
+                        Manage Scholars
+                    </h3>
                     <p>Add new scholars, edit existing records, view scholar details, and manage scholarship status.</p>
                     <a href="{{ route('scholars.index') }}" class="btn">View All Scholars</a>
                     <a href="{{ route('scholars.create') }}" class="btn btn-secondary">Add New Scholar</a>
                 </div>
                 
                 <div class="action-card">
-                    <h3>📧 Send Notifications</h3>
+                    <h3>
+                        <img src="{{ asset('images/notification-icon.svg') }}" alt="" style="width: 24px; height: 24px; margin-right: 10px;">
+                        Send Notifications
+                    </h3>
                     <p>Send email and SMS notifications to scholars about payments, deadlines, and important announcements.</p>
                     <a href="{{ route('notifications.index') }}" class="btn">Notification Center</a>
                     <a href="{{ route('notifications.create') }}" class="btn btn-secondary">Quick Message</a>
                 </div>
                 
+
                 <div class="action-card">
-                    <h3>📱 SMS Management</h3>
-                    <p>Check SMS balance, send bulk SMS announcements, and manage SMS notification settings.</p>
-                    <a href="{{ route('notifications.sms-balance') }}" class="btn">Check SMS Balance</a>
-                    <a href="{{ route('sms.settings') }}" class="btn btn-secondary">SMS Settings</a>
-                </div>
-                
-                <div class="action-card">
-                    <h3>🗺️ Location Analytics</h3>
-                    <p>View geographic distribution of scholars with interactive maps and regional analysis using our third API integration.</p>
+                    <h3>
+                        <img src="{{ asset('images/location-icon.svg') }}" alt="" style="width: 24px; height: 24px; margin-right: 10px;">
+                        Location Analytics
+                    </h3>
+                    <p>View geographic distribution of scholars with interactive maps and regional analysis.</p>
+                    <br>
                     <a href="{{ route('analytics.locations') }}" class="btn">View Map Analytics</a>
                 </div>
                 
                 @if($pendingNotifications > 0)
                 <div class="action-card" style="border-left: 4px solid #ef4444;">
-                    <h3>⚠️ Pending Notifications</h3>
+                    <h3> Pending Notifications</h3>
                     <p>You have {{ $pendingNotifications }} pending notification(s) that need attention.</p>
                     <a href="{{ route('notifications.index') }}" class="btn" style="background: #ef4444;">Review Pending</a>
                 </div>
@@ -329,7 +341,7 @@
         <!-- Recent Scholars -->
         @if($recentScholars->count() > 0)
         <div class="recent-section">
-            <h2 class="recent-title">👤 Recent Scholars</h2>
+            <h2 class="recent-title"> Recent Scholars</h2>
             <div class="recent-list">
                 @foreach($recentScholars as $scholar)
                 <div class="recent-item">
@@ -339,9 +351,9 @@
                     </div>
                     <div>
                         <span class="status-badge status-{{ $scholar->status }}">
-                            @if($scholar->status == 'active') ✅ Active
-                            @elseif($scholar->status == 'graduated') 🎓 Graduated
-                            @elseif($scholar->status == 'inactive') ⏸️ Inactive
+                            @if($scholar->status == 'active')  Active
+                            @elseif($scholar->status == 'graduated')  Graduated
+                            @elseif($scholar->status == 'inactive')  Inactive
                             @else {{ ucfirst($scholar->status) }}
                             @endif
                         </span>
@@ -354,7 +366,7 @@
 
         <!-- Footer -->
         <div class="footer">
-            <p>ScholarStreet Dashboard • Powered by Laravel • SendGrid Email • Semaphore SMS</p>
+            <p>ScholarStreet Dashboard • Powered by Laravel • SendGrid Email • IprogSMS</p>
         </div>
     </div>
 </body>

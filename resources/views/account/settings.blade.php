@@ -3,9 +3,9 @@
 @section('title', 'Account Settings')
 
 @section('content')
-    <div class="bg-blue-600 text-white rounded-lg p-6 mb-8 shadow-sm">
+    <div class="bg-[#d10000] text-white rounded-lg p-6 mb-8 shadow-sm">
         <h1 class="text-2xl font-semibold flex items-center gap-2">⚙️ Account Settings</h1>
-        <p class="text-blue-100 text-sm">Manage credential security, phone number, and identity.</p>
+        <p class="text-red-100 text-sm">Manage credential security, phone number, and identity.</p>
     </div>
 
     <div class="bg-white rounded-lg shadow-sm p-6">
@@ -60,18 +60,18 @@
                 @csrf
                 <div>
                     <label for="new_email" class="block text-sm font-medium text-gray-700">New Email Address</label>
-                    <input type="email" id="new_email" name="new_email" value="{{ old('new_email') }}" placeholder="newemail@example.com" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+                    <input type="email" id="new_email" name="new_email" value="{{ old('new_email') }}" placeholder="newemail@example.com" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
                 </div>
                 <div>
                     <label for="new_email_confirmation" class="block text-sm font-medium text-gray-700">Confirm New Email Address</label>
-                    <input type="email" id="new_email_confirmation" name="new_email_confirmation" placeholder="newemail@example.com" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+                    <input type="email" id="new_email_confirmation" name="new_email_confirmation" placeholder="newemail@example.com" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
                     <p class="text-xs text-gray-500 mt-1">💡 Tip: Copy-paste your email to avoid typos!</p>
                 </div>
                 <div>
                     <label for="current_password_email" class="block text-sm font-medium text-gray-700">Current Password</label>
-                    <input type="password" id="current_password_email" name="current_password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+                    <input type="password" id="current_password_email" name="current_password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
                 </div>
-                <button type="submit" class="inline-flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium">Request Email Change</button>
+                <button type="submit" class="inline-flex items-center gap-1 bg-[#009933] hover:bg-[#007722] text-white px-4 py-2 rounded-md text-sm font-medium">Request Email Change</button>
             </form>
         </div>
 
@@ -83,14 +83,14 @@
                 @csrf
                 <div>
                     <label for="phone_number" class="block text-sm font-medium text-gray-700">Phone Number</label>
-                    <input type="text" id="phone_number" name="phone_number" value="{{ old('phone_number', $admin->phone_number) }}" placeholder="09XXXXXXXXX" pattern="^09[0-9]{9}$" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+                    <input type="text" id="phone_number" name="phone_number" value="{{ old('phone_number', $admin->phone_number) }}" placeholder="09XXXXXXXXX" pattern="^09[0-9]{9}$" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
                     <p class="text-xs text-gray-500 mt-1">Format: 09XXXXXXXXX (Philippine mobile number)</p>
                 </div>
                 <div>
                     <label for="current_password_phone" class="block text-sm font-medium text-gray-700">Current Password</label>
-                    <input type="password" id="current_password_phone" name="current_password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+                    <input type="password" id="current_password_phone" name="current_password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
                 </div>
-                <button type="submit" class="inline-flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium">Update Phone Number</button>
+                <button type="submit" class="inline-flex items-center gap-1 bg-[#009933] hover:bg-[#007722] text-white px-4 py-2 rounded-md text-sm font-medium">Update Phone Number</button>
             </form>
         </div>
 
@@ -102,11 +102,11 @@
                 @csrf
                 <div>
                     <label for="new_username" class="block text-sm font-medium text-gray-700">New Username</label>
-                    <input type="text" id="new_username" name="new_username" value="{{ old('new_username') }}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+                    <input type="text" id="new_username" name="new_username" value="{{ old('new_username') }}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
                 </div>
                 <div>
                     <label for="current_password_username" class="block text-sm font-medium text-gray-700">Current Password</label>
-                    <input type="password" id="current_password_username" name="current_password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+                    <input type="password" id="current_password_username" name="current_password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
                 </div>
                 <button type="submit" class="inline-flex items-center gap-1 bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-md text-sm font-medium">Request Username Change</button>
             </form>
@@ -120,32 +120,32 @@
                 @csrf
                 <div>
                     <label for="current_password_change" class="block text-sm font-medium text-gray-700">Current Password</label>
-                    <input type="password" id="current_password_change" name="current_password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+                    <input type="password" id="current_password_change" name="current_password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
                 </div>
                 <div>
                     <label for="new_password" class="block text-sm font-medium text-gray-700">New Password</label>
-                    <input type="password" id="new_password" name="new_password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+                    <input type="password" id="new_password" name="new_password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
                     <p class="text-xs text-gray-500 mt-1">Minimum 8 characters</p>
                 </div>
                 <div>
                     <label for="new_password_confirmation" class="block text-sm font-medium text-gray-700">Confirm New Password</label>
-                    <input type="password" id="new_password_confirmation" name="new_password_confirmation" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+                    <input type="password" id="new_password_confirmation" name="new_password_confirmation" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
                 </div>
                 <button type="submit" class="inline-flex items-center gap-1 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium">Request Password Change</button>
             </form>
         </div>
 
-        <div class="bg-blue-50 border border-blue-200 rounded-lg p-5">
+        <div class="bg-red-50 border border-red-200 rounded-lg p-5">
             <div class="flex items-start gap-3">
-                <svg class="h-5 w-5 text-blue-500 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" /></svg>
+                <svg class="h-5 w-5 text-[#d10000] mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" /></svg>
                 <div class="flex-1">
-                    <p class="text-sm text-blue-800 leading-relaxed mb-2"><strong>Security Notice:</strong></p>
-                    <ul class="text-sm text-blue-800 leading-relaxed list-disc list-inside space-y-1">
+                    <p class="text-sm text-red-800 leading-relaxed mb-2"><strong>Security Notice:</strong></p>
+                    <ul class="text-sm text-red-800 leading-relaxed list-disc list-inside space-y-1">
                         <li><strong>Email changes:</strong> OTP code sent to your current email</li>
                         <li><strong>Username & Password changes:</strong> OTP code sent via SMS</li>
                         <li><strong>Phone number changes:</strong> Requires current password</li>
                     </ul>
-                    <p class="text-xs text-blue-700 mt-2">Make sure you have access to your email and phone to receive OTP codes.</p>
+                    <p class="text-xs text-red-700 mt-2">Make sure you have access to your email and phone to receive OTP codes.</p>
                 </div>
             </div>
         </div>

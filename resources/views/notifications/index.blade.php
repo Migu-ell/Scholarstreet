@@ -3,10 +3,10 @@
 @section('content')
 <div class="flex items-center justify-between mb-6">
     <div>
-        <h1 class="text-2xl font-semibold">📨 Notifications</h1>
+        <h1 class="text-2xl font-semibold">Notifications</h1>
         <p class="text-sm text-gray-600">Browse, manage, and prune recent notifications.</p>
     </div>
-    <a href="{{ route('notifications.create') }}" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-md">➕ Compose</a>
+    <a href="{{ route('notifications.create') }}" class="bg-[#009933] hover:bg-[#007722] text-white text-sm font-medium px-4 py-2 rounded-md">Compose</a>
 </div>
 
 <div class="bg-white rounded-lg shadow-sm overflow-hidden">

@@ -6,6 +6,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AccountSettingsController;
 use App\Http\Controllers\AnalyticsController;
+use App\Http\Controllers\LoginOtpController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +19,10 @@ use Illuminate\Support\Facades\Route;
 // Authentication Routes
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+// Login via OTP (guest flow)
+Route::post('/login/request-otp', [LoginOtpController::class, 'requestOtp'])->name('login.request-otp');
+Route::get('/login/verify-otp', [LoginOtpController::class, 'showVerify'])->name('login.verify-otp');
+Route::post('/login/verify-otp', [LoginOtpController::class, 'verifyOtp'])->name('login.verify-otp.submit');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Redirect root to login if not authenticated, otherwise to dashboard
@@ -33,6 +38,10 @@ Route::middleware(['admin.auth'])->group(function () {
 
 // Scholar Management Routes
 Route::resource('scholars', ScholarController::class);
+Route::get('scholars/import/show', [ScholarController::class, 'showImport'])->name('scholars.import');
+Route::post('scholars/import/preview', [ScholarController::class, 'previewImport'])->name('scholars.import.preview');
+Route::post('scholars/import/confirm', [ScholarController::class, 'confirmImport'])->name('scholars.import.confirm');
+Route::get('scholars/import/template', [ScholarController::class, 'downloadTemplate'])->name('scholars.import.template');
 
 // Location Analytics Routes (Third API Integration)
 Route::get('/analytics/locations', [AnalyticsController::class, 'locations'])->name('analytics.locations');

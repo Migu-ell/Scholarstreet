@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'ScholarStreet Admin')</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body { font-family: 'Inter', Arial, sans-serif; }
@@ -12,10 +13,13 @@
 </head>
 <body class="bg-gray-50 min-h-screen flex flex-col">
     <!-- Navbar -->
-    <nav class="bg-[#1d56e6] text-white shadow">
+    <nav class="bg-[#d10000] text-white shadow">
         <div class="max-w-7xl mx-auto px-4">
             <div class="flex justify-between h-14 items-center">
-                <div class="font-semibold text-lg">ScholarStreet Admin</div>
+                <div class="flex items-center gap-3">
+                    <img src="{{ asset('images/logo.png') }}" alt="ScholarStreet" class="h-10">
+                    <div class="font-semibold text-lg">ScholarStreet Admin</div>
+                </div>
                 <div class="flex items-center space-x-2">
                     <a href="{{ route('dashboard') }}" class="px-4 py-2 rounded-md text-sm font-medium hover:bg-white/10 {{ request()->routeIs('dashboard') ? 'nav-active' : '' }}">Dashboard</a>
                     <a href="{{ route('scholars.index') }}" class="px-4 py-2 rounded-md text-sm font-medium hover:bg-white/10 {{ request()->routeIs('scholars.*') ? 'nav-active' : '' }}">Scholars</a>

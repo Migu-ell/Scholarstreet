@@ -4,16 +4,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ config('app.name', 'Scholar Street') }}</title>
-    
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    
     <!-- Font Awesome for icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body class="bg-gray-50">
     <!-- Navigation -->
-    <nav class="bg-blue-600 shadow-lg">
+    <nav class="bg-[#d10000] shadow-lg">
         <div class="max-w-7xl mx-auto px-4">
             <div class="flex justify-between h-16">
                 <div class="flex items-center">
@@ -22,22 +21,22 @@
                     </a>
                 </div>
                 <div class="flex items-center space-x-4">
-                    <a href="{{ route('dashboard') }}" class="text-white hover:text-blue-200 px-3 py-2 rounded-md">
+                    <a href="{{ route('dashboard') }}" class="text-white hover:text-red-200 px-3 py-2 rounded-md">
                         <i class="fas fa-home mr-1"></i> Dashboard
                     </a>
-                    <a href="{{ route('scholars.index') }}" class="text-white hover:text-blue-200 px-3 py-2 rounded-md">
+                    <a href="{{ route('scholars.index') }}" class="text-white hover:text-red-200 px-3 py-2 rounded-md">
                         <i class="fas fa-users mr-1"></i> Scholars
                     </a>
-                    <a href="{{ route('notifications.create') }}" class="text-white hover:text-blue-200 px-3 py-2 rounded-md">
+                    <a href="{{ route('notifications.create') }}" class="text-white hover:text-red-200 px-3 py-2 rounded-md">
                         <i class="fas fa-bell mr-1"></i> Notifications
                     </a>
-                    <a href="{{ route('analytics.locations') }}" class="text-white hover:text-blue-200 px-3 py-2 rounded-md">
+                    <a href="{{ route('analytics.locations') }}" class="text-white hover:text-red-200 px-3 py-2 rounded-md">
                         <i class="fas fa-map mr-1"></i> Analytics
                     </a>
-                    <a href="{{ route('sms.settings') }}" class="text-white hover:text-blue-200 px-3 py-2 rounded-md">
+                    <a href="{{ route('sms.settings') }}" class="text-white hover:text-red-200 px-3 py-2 rounded-md">
                         <i class="fas fa-cog mr-1"></i> SMS Setup
                     </a>
-                    <a href="{{ route('scholars.create') }}" class="bg-blue-700 text-white px-4 py-2 rounded-md hover:bg-blue-800">
+                    <a href="{{ route('scholars.create') }}" class="bg-[#009933] text-white px-4 py-2 rounded-md hover:bg-[#007722]">
                         <i class="fas fa-plus mr-1"></i> Add Scholar
                     </a>
                     <form method="POST" action="{{ route('logout') }}" class="inline-block ml-3">
