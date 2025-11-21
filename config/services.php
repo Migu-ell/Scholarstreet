@@ -32,22 +32,20 @@ return [
         'api_key' => env('SENDGRID_API_KEY'),
     ],
 
+    // SMS Provider Configuration
+    'iprog' => [
+        'api_token' => env('IPROG_API_TOKEN'),
+        'base_url' => env('IPROG_BASE_URL', 'https://sms.iprogtech.com/api/v1'),
+    ],
+
     'movider' => [
         'api_key' => env('MOVIDER_API_KEY'),
         'api_secret' => env('MOVIDER_API_SECRET'),
     ],
 
     'sms' => [
-        'provider' => env('SMS_PROVIDER', 'movider'), // movider, semaphore, android
-        'semaphore' => [
-            'api_key' => env('SEMAPHORE_API_KEY'),
-            'sender_name' => env('SEMAPHORE_SENDER_NAME', 'ScholarSt'),
-        ],
-        'twilio' => [
-            'sid' => env('TWILIO_SID'),
-            'token' => env('TWILIO_TOKEN'),
-            'from' => env('TWILIO_FROM'),
-        ],
+        'provider' => env('SMS_PROVIDER', 'both'), // iprog (primary), movider (fallback), or both
+        'test_number' => env('SMS_TEST_NUMBER', '09171234567'),
     ],
 
     'slack' => [
