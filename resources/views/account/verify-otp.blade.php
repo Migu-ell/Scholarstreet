@@ -7,7 +7,7 @@
     <div class="max-w-md w-full space-y-8 bg-white p-8 rounded-lg shadow-lg">
         <div>
             <h2 class="text-center text-3xl font-extrabold text-gray-900">
-                🔐 Verify Your Identity
+                 Verify Your Identity
             </h2>
             <p class="mt-2 text-center text-sm text-gray-600">
                 Enter the OTP code sent to your device
@@ -35,9 +35,9 @@
             </div>
         @endif
 
-        <div class="bg-blue-50 border-l-4 border-blue-400 p-4">
-            <p class="text-sm text-blue-700">
-                <strong>⏱️ Important:</strong> Your OTP code is valid for 5 minutes.
+        <div class="bg-red-50 border-l-4 border-red-400 p-4">
+            <p class="text-sm text-red-700">
+                <strong>Important:</strong> Your OTP code is valid for 5 minutes.
                 @if(isset($purpose) && str_contains($purpose, 'email'))
                     Check your email inbox (and spam folder).
                 @else
@@ -63,17 +63,17 @@
                     required
                     autofocus
                     autocomplete="off"
-                    class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-center text-2xl tracking-widest font-bold focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                    class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-center text-2xl tracking-widest font-bold focus:outline-none focus:ring-[#009933] focus:border-[#009933]"
                 >
             </div>
 
-            <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+            <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-[#009933] hover:bg-[#007722] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#009933]">
                 ✓ Verify & Continue
             </button>
         </form>
 
         <div class="text-center">
-            <a href="{{ route('account.settings') }}" class="text-sm text-blue-600 hover:text-blue-500">
+            <a href="{{ route('account.settings') }}" class="text-sm text-[#d10000] hover:text-red-700">
                 ← Cancel and return to settings
             </a>
         </div>

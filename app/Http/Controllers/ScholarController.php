@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Scholar;
 use App\Services\GeocodingService;
+use App\Services\BulkImportService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class ScholarController extends Controller
 {
@@ -76,6 +78,20 @@ class ScholarController extends Controller
         ]);
 
         $data = $request->all();
+
+        if (!empty($data['address'])) {
+    $locationData = $this->geocodingService->geocodeAddress($data['address']);
+    Log::info('Geocoding result:', $locationData); // 👈 add this
+
+    if ($locationData['success']) {
+        $data['latitude'] = $locationData['latitude'];
+        $data['longitude'] = $locationData['longitude'];
+        $data['region'] = $locationData['address_components']['region'];
+        $data['city'] = $locationData['address_components']['city'];
+        $data['province'] = $locationData['address_components']['province'];
+    }
+}
+
 
         // Geocode the address if provided
         if (!empty($data['address'])) {
@@ -164,5 +180,80 @@ class ScholarController extends Controller
         $scholar->markAsGraduated();
 
         return redirect()->route('scholars.show', $scholar)->with('success', 'Scholar marked as graduated!');
+    }
+
+    /**
+     * Show bulk import form
+     */
+    public function showImport()
+    {
+        return view('scholars.import');
+    }
+
+    /**
+     * Preview bulk import data before confirming
+     */
+    public function previewImport(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:csv,txt,xls,xlsx|max:5120'
+        ]);
+
+        $bulkImport = new BulkImportService($this->geocodingService);
+        $parseResult = $bulkImport->parseFile($request->file('file'));
+
+        if (!$parseResult['success']) {
+            return redirect()->route('scholars.import')
+                ->with('error', $parseResult['error']);
+        }
+
+        // Store parsed data in session
+        session(['bulk_import_data' => $parseResult['data']]);
+        session(['bulk_import_errors' => $parseResult['errors']]);
+
+        return view('scholars.import-preview', [
+            'data' => $parseResult['data'],
+            'errors' => $parseResult['errors'],
+            'total' => $parseResult['total'],
+            'valid_count' => $parseResult['valid_count'],
+            'error_count' => $parseResult['error_count']
+        ]);
+    }
+
+    /**
+     * Confirm and execute bulk import
+     */
+    public function confirmImport(Request $request)
+    {
+        $importData = session('bulk_import_data');
+
+        if (empty($importData)) {
+            return redirect()->route('scholars.import')
+                ->with('error', 'No import data found. Please upload a file again.');
+        }
+
+        $bulkImport = new BulkImportService($this->geocodingService);
+        $result = $bulkImport->importScholars($importData);
+
+        // Clear session data
+        session()->forget(['bulk_import_data', 'bulk_import_errors']);
+
+        return redirect()->route('scholars.index')
+            ->with('success', "Successfully imported {$result['imported_count']} scholars!" . 
+                   ($result['failed_count'] > 0 ? " {$result['failed_count']} records failed to import." : ''));
+    }
+
+    /**
+     * Download template CSV
+     */
+    public function downloadTemplate()
+    {
+        $bulkImport = new BulkImportService($this->geocodingService);
+        $csv = $bulkImport->generateTemplate();
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="scholars_template.csv"',
+        ]);
     }
 }

@@ -53,7 +53,7 @@
     </style>
 </head>
 <body>
-    <h1>📍 Scholar Location Report</h1>
+    <h1> Scholar Location Report</h1>
     
     <div class="meta">
         <strong>Generated:</strong> {{ date('F d, Y h:i A') }}<br>

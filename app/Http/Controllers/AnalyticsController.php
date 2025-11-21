@@ -24,31 +24,70 @@ class AnalyticsController extends Controller
     {
         $searchTerm = $request->get('search', '');
 
-        // Base query: scholars with location data
-        $query = Scholar::whereNotNull('latitude')->whereNotNull('longitude');
+        // Base query: all scholars (location data is optional)
+        $query = Scholar::query();
 
         // Apply search filter
         if ($searchTerm) {
             $query->where(function($q) use ($searchTerm) {
                 $q->where('city', 'like', "%{$searchTerm}%")
                   ->orWhere('province', 'like', "%{$searchTerm}%")
-                  ->orWhere('address', 'like', "%{$searchTerm}%");
+                  ->orWhere('address', 'like', "%{$searchTerm}%")
+                  ->orWhere('first_name', 'like', "%{$searchTerm}%")
+                  ->orWhere('last_name', 'like', "%{$searchTerm}%");
             });
         }
 
         $scholars = $query->get();
-        $scholarsByRegion = $this->geocodingService->getScholarsByRegionFromCollection($scholars);
+        
+        // Get scholars with location data for mapping
+        $scholarsWithLocation = $scholars->filter(function($scholar) {
+            return $scholar->latitude !== null && $scholar->longitude !== null;
+        });
+
+        $scholarsByRegion = $this->geocodingService->getScholarsByRegionFromCollection($scholarsWithLocation);
+        
+        // Calculate statistics for charts
+        $stats = $this->calculateStatistics($scholars);
 
         // If AJAX request, return JSON
         if ($request->ajax()) {
             return response()->json([
-                'scholars' => $scholars,
+                'scholars' => $scholarsWithLocation,
                 'regions' => $scholarsByRegion,
-                'total' => $scholars->count()
+                'total' => $scholarsWithLocation->count(),
+                'stats' => $stats
             ]);
         }
 
-        return view('analytics.locations', compact('scholarsByRegion', 'scholars', 'searchTerm'));
+        return view('analytics.locations', compact('scholarsByRegion', 'scholars', 'scholarsWithLocation', 'searchTerm', 'stats'));
+    }
+
+    /**
+     * Calculate statistics for charts
+     */
+    private function calculateStatistics($scholars)
+    {
+        $stats = [
+            'total' => $scholars->count(),
+            'active' => $scholars->where('status', 'active')->count(),
+            'graduated' => $scholars->where('status', 'graduated')->count(),
+            'by_course' => $scholars->groupBy('course')->mapWithKeys(function($group, $course) {
+                return [$course => $group->count()];
+            })->toArray(),
+            'by_scholarship' => $scholars->groupBy('scholarship_type')->mapWithKeys(function($group, $type) {
+                return [$type => $group->count()];
+            })->toArray(),
+            'by_region' => $scholars->whereNotNull('region')
+                ->groupBy('region')
+                ->mapWithKeys(function($group, $region) {
+                    return [$region => $group->count()];
+                })->toArray(),
+            'total_amount' => $scholars->sum('scholarship_amount'),
+            'average_amount' => $scholars->count() > 0 ? $scholars->average('scholarship_amount') : 0
+        ];
+
+        return $stats;
     }
 
     /**
