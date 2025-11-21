@@ -88,5 +88,43 @@
             </div>
         </div>
     </div>
+
+    <script>
+        //Silently refresh CSRF token periodically
+        // Refresh CSRF token every 60 minutes before 120-minute session expiry
+        setInterval(() => {
+            fetch('{{ route("login") }}', {
+                method: 'GET',
+                credentials: 'same-origin'
+            })
+            .then(response => response.text())
+            .then(html => {
+                // Extract new CSRF token from the fresh login page
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const newToken = doc.querySelector('input[name="_token"]').value;
+                
+                // Update the current page's CSRF token
+                document.querySelector('input[name="_token"]').value = newToken;
+            })
+            .catch(err => {
+                // If fetch fails, just log it (don't disturb user)
+                console.log('CSRF token refresh scheduled for next interval');
+            });
+        }, 60 * 60 * 1000); // Every 60 minutes
+
+        // Handle form submission gracefully
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const submitBtn = this.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Logging in...';
+            
+            // Re-enable after 3 seconds in case of error
+            setTimeout(() => {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Login to Dashboard';
+            }, 3000);
+        });
+    </script>
 </body>
 </html>
