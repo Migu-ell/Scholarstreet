@@ -234,6 +234,27 @@ class NotificationController extends Controller
     }
 
     /**
+     * Bulk delete notifications
+     */
+    public function bulkDelete(Request $request)
+    {
+        $request->validate([
+            'notification_ids' => 'required|string'
+        ]);
+
+        $ids = explode(',', $request->notification_ids);
+        $ids = array_map('intval', array_filter($ids));
+
+        if (empty($ids)) {
+            return redirect()->route('notifications.index')->with('error', 'No notifications selected.');
+        }
+
+        $count = Notification::whereIn('id', $ids)->delete();
+
+        return redirect()->route('notifications.index')->with('success', "Successfully deleted {$count} notification(s)!");
+    }
+
+    /**
      * Send quick announcement to all active scholars
      */
     public function quickAnnouncement(Request $request)

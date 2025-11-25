@@ -3,178 +3,183 @@
 @section('title', 'Account Settings')
 
 @section('content')
-    <div class="bg-[#d10000] text-white rounded-lg p-6 mb-8 shadow-sm">
-        <h1 class="text-2xl font-semibold flex items-center gap-2">⚙️ Account Settings</h1>
-        <p class="text-red-100 text-sm">Manage credential security, phone number, and identity.</p>
-    </div>
+    <style>
+        /* Page-specific Account Settings adjustments per spec */
+        .account-container{max-width:1000px;margin:0 auto;padding:12px 16px}
+        .account-container .card{border-radius:14px;border:1px solid #e5e5e5;box-shadow:0 2px 8px rgba(0,0,0,0.05);background:white}
+        .account-container .card {padding:24px}
+        .account-container .section-title{font-size:20px;font-weight:600;margin-bottom:6px;color:#111827}
+        .account-container label{font-size:14px;font-weight:600;color:#333;display:block;margin-bottom:6px}
+        .account-container .muted, .account-container .small-muted{color:#555}
+        .account-container .form-input{padding:10px 12px;border-radius:10px;border:1px solid #ddd;box-shadow:none}
+        .account-container .form-input:focus{outline:none;box-shadow:0 0 0 6px rgba(198,40,40,0.06);border-color:#C62828}
+        .account-container .btn{border-radius:8px;padding:10px 14px;font-weight:600}
+        .account-container .btn-right{display:flex;justify-content:flex-end}
+        .security-panel{background:#fff4f4;border-left:4px solid #d32f2f;border-radius:8px;padding:16px}
+        .account-container .card + .card{margin-top:18px}
+    </style>
 
-    <div class="bg-white rounded-lg shadow-sm p-6">
-        <h2 class="text-xl font-semibold text-gray-900 mb-6">Your Account</h2>
+    <div class="account-container">
+    <div class="card card-padding-lg">
+        <div class="mb-4">
+            <div class="text-sm text-gray-500">Account Settings</div>
+            <h1 class="heading-primary">Account Settings — Manage your security, identity, and account details.</h1>
+        </div>
 
-        <!-- Flash Messages -->
         @if(session('success'))
-            <div class="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded mb-6 text-sm">
-                {{ session('success') }}
+            <div class="card card-padding-md" style="border-left:4px solid var(--color-success);margin-bottom:16px;">
+                <div class="text-sm" style="color:var(--color-success)">{{ session('success') }}</div>
             </div>
         @endif
+
         @if($errors->any())
-            <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-6 text-sm">
-                <ul class="list-disc list-inside">
-                    @foreach($errors->all() as $error)
-                        <li id="error-message">{{ $error }}</li>
-                    @endforeach
-                </ul>
+            <div class="card card-padding-md" style="border-left:4px solid var(--color-danger);margin-bottom:16px;">
+                <div class="text-sm" style="color:var(--color-danger)">
+                    <ul class="list-disc list-inside">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
             </div>
         @endif
 
-        <!-- Current Information -->
-        <div class="mb-10">
-            <h3 class="text-lg font-semibold text-gray-800 mb-4">Current Account Information</h3>
-            <div class="bg-gray-50 p-5 rounded-lg border border-gray-200">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+        <!-- Your Account Info -->
+        <div class="card mb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="section-title">Your Account Info</div>
+                    <div class="small-muted">Read-only account details</div>
+                </div>
+            </div>
+
+            <div class="mt-4 readonly-panel">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                        <div class="text-gray-500 uppercase tracking-wide text-xs font-medium mb-1">Username</div>
-                        <div class="font-medium text-gray-900">{{ $admin->name }}</div>
+                        <label class="small-muted uppercase text-xs">Username</label>
+                        <input type="text" class="form-input" value="{{ $admin->name }}" disabled>
                     </div>
                     <div>
-                        <div class="text-gray-500 uppercase tracking-wide text-xs font-medium mb-1">Email</div>
-                        <div class="font-medium text-gray-900">{{ $admin->email }}</div>
+                        <label class="small-muted uppercase text-xs">Email</label>
+                        <input type="text" class="form-input" value="{{ $admin->email }}" disabled>
                     </div>
                     <div>
-                        <div class="text-gray-500 uppercase tracking-wide text-xs font-medium mb-1">Phone Number</div>
-                        <div class="font-medium text-gray-900">{{ $admin->phone_number ?? 'Not set' }}</div>
+                        <label class="small-muted uppercase text-xs">Phone Number</label>
+                        <input type="text" class="form-input" value="{{ $admin->phone_number ?? 'Not set' }}" disabled>
                     </div>
                     <div>
-                        <div class="text-gray-500 uppercase tracking-wide text-xs font-medium mb-1">Account Created</div>
-                        <div class="font-medium text-gray-900">{{ $admin->created_at->format('M d, Y') }}</div>
+                        <label class="small-muted uppercase text-xs">Account Created</label>
+                        <input type="text" class="form-input" value="{{ $admin->created_at->format('M d, Y') }}" disabled>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Email Update -->
-        <div class="mb-12">
-            <h3 class="text-lg font-semibold text-gray-800 mb-2">Update Email</h3>
-            <p class="text-sm text-gray-600 mb-4">Change your account email address. An OTP code will be sent to your current email for verification.</p>
-            <form action="{{ route('account.email-update') }}" method="POST" class="max-w-md space-y-4">
+        <!-- Update Email -->
+        <div class="card mb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="section-title">Update Email</div>
+                    <div class="muted">Change your account email address. An OTP will be sent to your current email for verification.</div>
+                </div>
+            </div>
+
+            <form action="{{ route('account.email-update') }}" method="POST" class="mt-4">
                 @csrf
-                <div>
-                    <label for="new_email" class="block text-sm font-medium text-gray-700">New Email Address</label>
-                    <input type="email" id="new_email" name="new_email" value="{{ old('new_email') }}" placeholder="newemail@example.com" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                    <div>
+                        <label class="small-muted">New Email</label>
+                        <input type="email" name="new_email" value="{{ old('new_email') }}" class="form-input" placeholder="newemail@example.com" required>
+                    </div>
+                    <div class="btn-right">
+                        <button class="btn btn-primary" type="submit">Request Email Change</button>
+                    </div>
                 </div>
-                <div>
-                    <label for="new_email_confirmation" class="block text-sm font-medium text-gray-700">Confirm New Email Address</label>
-                    <input type="email" id="new_email_confirmation" name="new_email_confirmation" placeholder="newemail@example.com" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
-                    <p class="text-xs text-gray-500 mt-1">💡 Tip: Copy-paste your email to avoid typos!</p>
-                </div>
-                <div>
-                    <label for="current_password_email" class="block text-sm font-medium text-gray-700">Current Password</label>
-                    <input type="password" id="current_password_email" name="current_password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
-                </div>
-                <button type="submit" class="inline-flex items-center gap-1 bg-[#009933] hover:bg-[#007722] text-white px-4 py-2 rounded-md text-sm font-medium">Request Email Change</button>
             </form>
         </div>
 
-        <!-- Phone Number Update -->
-        <div class="mb-12">
-            <h3 class="text-lg font-semibold text-gray-800 mb-2">Phone Number</h3>
-            <p class="text-sm text-gray-600 mb-4">Your phone number is required to receive OTP codes for security verification when changing your username or password.</p>
-            <form action="{{ route('account.phone-update') }}" method="POST" class="max-w-md space-y-4">
+        <!-- Update Phone Number -->
+        <div class="card mb-6">
+            <div>
+                <div class="section-title">Update Phone Number</div>
+                <div class="muted">Your phone number is required to receive OTP codes for security verification.</div>
+            </div>
+
+            <form action="{{ route('account.phone-update') }}" method="POST" class="mt-4">
                 @csrf
-                <div>
-                    <label for="phone_number" class="block text-sm font-medium text-gray-700">Phone Number</label>
-                    <input type="text" id="phone_number" name="phone_number" value="{{ old('phone_number', $admin->phone_number) }}" placeholder="09XXXXXXXXX" pattern="^09[0-9]{9}$" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
-                    <p class="text-xs text-gray-500 mt-1">Format: 09XXXXXXXXX (Philippine mobile number)</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                    <div>
+                        <label class="small-muted">Phone Number</label>
+                        <input type="text" name="phone_number" value="{{ old('phone_number', $admin->phone_number) }}" class="form-input" placeholder="09XXXXXXXXX" required>
+                    </div>
+                    <div class="btn-right">
+                        <button class="btn btn-success" type="submit">Update Phone Number</button>
+                    </div>
                 </div>
-                <div>
-                    <label for="current_password_phone" class="block text-sm font-medium text-gray-700">Current Password</label>
-                    <input type="password" id="current_password_phone" name="current_password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
-                </div>
-                <button type="submit" class="inline-flex items-center gap-1 bg-[#009933] hover:bg-[#007722] text-white px-4 py-2 rounded-md text-sm font-medium">Update Phone Number</button>
             </form>
         </div>
 
-        <!-- Username Change -->
-        <div class="mb-12">
-            <h3 class="text-lg font-semibold text-gray-800 mb-2">Change Username</h3>
-            <p class="text-sm text-gray-600 mb-4">Changing your username requires SMS verification for security.</p>
-            <form action="{{ route('account.username-change') }}" method="POST" class="max-w-md space-y-4">
+        <!-- Change Username -->
+        <div class="card mb-6">
+            <div>
+                <div class="section-title">Change Username</div>
+                <div class="muted">Changing your username requires SMS verification for security.</div>
+            </div>
+
+            <form action="{{ route('account.username-change') }}" method="POST" class="mt-4">
                 @csrf
-                <div>
-                    <label for="new_username" class="block text-sm font-medium text-gray-700">New Username</label>
-                    <input type="text" id="new_username" name="new_username" value="{{ old('new_username') }}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                    <div>
+                        <label class="small-muted">New Username</label>
+                        <input type="text" name="new_username" value="{{ old('new_username') }}" class="form-input" required>
+                    </div>
+                        <div class="btn-right">
+                            <button class="btn btn-primary" type="submit">Request Username Change</button>
+                        </div>
                 </div>
-                <div>
-                    <label for="current_password_username" class="block text-sm font-medium text-gray-700">Current Password</label>
-                    <input type="password" id="current_password_username" name="current_password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
-                </div>
-                <button type="submit" class="inline-flex items-center gap-1 bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-md text-sm font-medium">Request Username Change</button>
             </form>
         </div>
 
-        <!-- Password Change -->
-        <div class="mb-12">
-            <h3 class="text-lg font-semibold text-gray-800 mb-2">Change Password</h3>
-            <p class="text-sm text-gray-600 mb-4">Changing your password requires SMS verification for security.</p>
-            <form action="{{ route('account.password-change') }}" method="POST" class="max-w-md space-y-4">
+        <!-- Change Password -->
+        <div class="card mb-6">
+            <div>
+                <div class="section-title">Change Password</div>
+                <div class="muted">Changing your password requires SMS verification for security.</div>
+            </div>
+
+            <form action="{{ route('account.password-change') }}" method="POST" class="mt-4 grid grid-cols-1 gap-4">
                 @csrf
                 <div>
-                    <label for="current_password_change" class="block text-sm font-medium text-gray-700">Current Password</label>
-                    <input type="password" id="current_password_change" name="current_password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
+                    <label class="small-muted">Current Password</label>
+                    <input type="password" name="current_password" class="form-input" required>
                 </div>
                 <div>
-                    <label for="new_password" class="block text-sm font-medium text-gray-700">New Password</label>
-                    <input type="password" id="new_password" name="new_password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
-                    <p class="text-xs text-gray-500 mt-1">Minimum 8 characters</p>
+                    <label class="small-muted">New Password</label>
+                    <input type="password" name="new_password" class="form-input" required>
                 </div>
-                <div>
-                    <label for="new_password_confirmation" class="block text-sm font-medium text-gray-700">Confirm New Password</label>
-                    <input type="password" id="new_password_confirmation" name="new_password_confirmation" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#009933] focus:border-[#009933]" required>
+                <div class="flex justify-end">
+                    <button class="btn btn-danger" type="submit">Request Password Change</button>
                 </div>
-                <button type="submit" class="inline-flex items-center gap-1 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium">Request Password Change</button>
             </form>
         </div>
 
-        <div class="bg-red-50 border border-red-200 rounded-lg p-5">
+        <div class="card" style="background:#fff4f4;border-left:4px solid #d32f2f;padding:16px;border-radius:8px">
             <div class="flex items-start gap-3">
-                <svg class="h-5 w-5 text-[#d10000] mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" /></svg>
-                <div class="flex-1">
-                    <p class="text-sm text-red-800 leading-relaxed mb-2"><strong>Security Notice:</strong></p>
-                    <ul class="text-sm text-red-800 leading-relaxed list-disc list-inside space-y-1">
-                        <li><strong>Email changes:</strong> OTP code sent to your current email</li>
-                        <li><strong>Username & Password changes:</strong> OTP code sent via SMS</li>
+                <div style="color:#d32f2f;font-size:18px">⚠️</div>
+                <div>
+                    <div style="font-weight:600;color:#333">Security Notice</div>
+                    <ul class="text-sm mt-2 space-y-1" style="color:#555">
+                        <li><strong>Email changes:</strong> OTP sent to your current email</li>
+                        <li><strong>Username & Password changes:</strong> OTP sent via SMS</li>
                         <li><strong>Phone number changes:</strong> Requires current password</li>
                     </ul>
-                    <p class="text-xs text-red-700 mt-2">Make sure you have access to your email and phone to receive OTP codes.</p>
+                    <div class="small-muted mt-2">Make sure you have access to your email and phone to receive OTP codes.</div>
                 </div>
             </div>
         </div>
     </div>
 
     <script>
-        // Real-time countdown for rate limit error messages
-        document.addEventListener('DOMContentLoaded', function() {
-            const errorMessage = document.getElementById('error-message');
-            if (errorMessage) {
-                const text = errorMessage.textContent;
-                // Check if it's a rate limit error with seconds
-                const match = text.match(/wait (\d+) seconds/i);
-                if (match) {
-                    let secondsLeft = parseInt(match[1]);
-                    
-                    const countdown = setInterval(function() {
-                        secondsLeft--;
-                        
-                        if (secondsLeft > 0) {
-                            errorMessage.textContent = text.replace(/\d+ seconds/, secondsLeft + ' seconds');
-                        } else {
-                            errorMessage.textContent = 'You can now request another OTP. Please refresh the page.';
-                            errorMessage.parentElement.parentElement.className = 'bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded mb-6 text-sm';
-                            clearInterval(countdown);
-                        }
-                    }, 1000);
-                }
-            }
-        });
+        // Minimal client behavior; server validates and handles flows.
     </script>
 @endsection

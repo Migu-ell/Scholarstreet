@@ -35,4 +35,8 @@ class Kernel extends ConsoleKernel
 
         require base_path('routes/console.php');
     }
+
+    protected $routeMiddleware = [
+        'student' => \App\Http\Middleware\StudentMiddleware::class,
+    ];
 }

@@ -3,7 +3,7 @@
 @section('title', 'Bulk Import Scholars - ScholarStreet')
 
 @section('content')
-    <div class="bg-[#d10000] text-white rounded-lg p-6 mb-6 shadow-sm">
+    <div class="bg-[#d10000] text-white rounded-lg p-6 mb-6 shadow-md">
         <h1 class="text-2xl font-semibold flex items-center gap-2">📊 Bulk Import Scholars</h1>
         <p class="text-red-100">Import multiple scholars from a CSV or Excel spreadsheet</p>
     </div>
@@ -27,7 +27,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         <!-- Instructions Card -->
         <div class="lg:col-span-2">
-            <div class="bg-white rounded-lg p-6 shadow-sm">
+            <div class="bg-white rounded-lg p-6 shadow-md">
                 <h2 class="text-lg font-semibold text-gray-900 mb-4">📋 Instructions</h2>
                 <div class="space-y-3 text-sm text-gray-700">
                     <p>
@@ -63,7 +63,7 @@
 
         <!-- Quick Links Card -->
         <div>
-            <div class="bg-white rounded-lg p-6 shadow-sm">
+            <div class="bg-white rounded-lg p-6 shadow-md">
                 <h3 class="font-semibold text-gray-900 mb-4">Quick Links</h3>
                 <div class="space-y-3">
                     <a href="{{ route('scholars.import.template') }}" class="block w-full bg-[#009933] hover:bg-[#007722] text-white text-center px-4 py-2 rounded-md text-sm font-medium">
@@ -89,7 +89,7 @@
     </div>
 
     <!-- Upload Form -->
-    <div class="bg-white rounded-lg p-6 shadow-sm">
+    <div class="bg-white rounded-lg p-6 shadow-md">
         <h2 class="text-lg font-semibold text-gray-900 mb-4">Upload File</h2>
         
         <form action="{{ route('scholars.import.preview') }}" method="POST" enctype="multipart/form-data" class="space-y-6">

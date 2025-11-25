@@ -22,6 +22,9 @@ class User extends Authenticatable
         'email',
         'password',
         'phone_number',
+        'google_id',
+        'google_token',
+        'user_type', // 'admin' or 'student'
     ];
 
     /**
@@ -51,4 +54,28 @@ class User extends Authenticatable
     {
         return $this->hasMany(OtpCode::class);
     }
-}
+
+    /**
+     * Get all scholarship claims for this student.
+     */
+    public function scholarshipClaims()
+    {
+        return $this->hasMany(ScholarshipClaim::class, 'student_id');
+    }
+
+    /**
+     * Check if user is a student.
+     */
+    public function isStudent()
+    {
+        return $this->user_type === 'student';
+    }
+
+        /**
+         * Check if user is an admin.
+         */
+        public function isAdmin()
+        {
+            return $this->user_type === 'admin';
+        }
+    }

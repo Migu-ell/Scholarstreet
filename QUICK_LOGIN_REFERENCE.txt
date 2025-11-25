@@ -1,0 +1,73 @@
+# 🚀 Quick Start - Login Credentials & URLs
+
+## 📱 For Students - Google Login (Recommended!)
+
+```
+🌐 URL: http://localhost:8000/student/login
+👉 Click: "Sign in with Google" button
+📧 Account: Any Google/GSuite email
+✅ Result: Auto-login + dashboard redirect
+```
+
+---
+
+## 👨‍💼 For Admins - Username/Password
+
+```
+🔐 URL: http://localhost:8000/login
+
+Credential Option 1:
+├─ Username: admin
+└─ Password: admin123
+
+Credential Option 2:
+├─ Username: superadmin
+└─ Password: password
+
+✅ Result: Admin dashboard redirect
+```
+
+---
+
+## 📊 Key URLs After Login
+
+| Role | Dashboard URL |
+|------|---------------|
+| 🎓 Student | `http://localhost:8000/student/dashboard` |
+| 📈 Student Analytics | `http://localhost:8000/student/analytics` |
+| 👨‍💼 Admin | `http://localhost:8000/dashboard` |
+
+---
+
+## 🎯 Scholarship Types (For Filtering)
+
+1. 120th Anniversary Financial Assistance Program
+2. CHED Tulong Dunong Program
+3. CHED Tertiary Education Subsidy
+4. RA 7687 Scholarship
+5. Junior Level Science Scholarships
+6. PLDT-SMART Gabay Guro
+
+---
+
+## ✨ Student Features
+
+✅ Dashboard with claim status  
+✅ Analytics with charts (bar & doughnut)  
+✅ Filter by year, semester, type  
+✅ Update claim status  
+✅ Real-time data visualization  
+
+---
+
+## ⚙️ Admin Features
+
+✅ Manage scholars  
+✅ Bulk import  
+✅ Send notifications  
+✅ SMS management  
+✅ Analytics reports  
+
+---
+
+**Print or save this for quick reference!**

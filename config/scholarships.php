@@ -13,11 +13,12 @@ return [
     */
 
     'types' => [
-        'Academic Excellence',
-        'Athletic Scholarship',
-        'Need-Based Scholarship',
-        'Merit Scholarship',
-        'STEM Scholarship',
+        '120th Anniversary Financial Assistance Program',
+        'CHED Tulong Dunong Program',
+        'CHED Tertiary Education Subsidy',
+        'RA 7687 Scholarship',
+        'Junior Level Science Scholarships',
+        'PLDT-SMART Gabay Guro',
     ],
 
     /*

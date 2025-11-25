@@ -298,7 +298,7 @@ class BulkImportService
                 '123 Main St, Barangay A, Batangas City, Batangas',
                 'BS Computer Science',
                 '3',
-                'Academic Merit',
+                '120th Anniversary Financial Assistance Program',
                 '15000.00',
                 '2024-01-15',
                 'Honor student'
@@ -313,7 +313,7 @@ class BulkImportService
                 '456 Oak Ave, Barangay B, Batangas City, Batangas',
                 'BS Information Technology',
                 '2',
-                'Financial Need',
+                'CHED Tulong Dunong Program',
                 '12000.00',
                 '2024-02-01',
                 ''

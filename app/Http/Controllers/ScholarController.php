@@ -22,7 +22,7 @@ class ScholarController extends Controller
         $query = Scholar::query();
 
         // Search functionality
-        if ($request->has('search')) {
+        if ($request->has('search') && !empty($request->search)) {
             $search = $request->search;
             $query->where(function($q) use ($search) {
                 $q->where('first_name', 'like', "%{$search}%")
@@ -42,13 +42,38 @@ class ScholarController extends Controller
             $query->where('scholarship_type', $request->scholarship_type);
         }
 
-        // Order by newest first, show 10 per page
-        $scholars = $query->orderBy('created_at', 'desc')->paginate(10);
+        // Filter by year level
+        if ($request->has('year_level') && $request->year_level !== '') {
+            $query->where('year_level', $request->year_level);
+        }
+
+        // Sorting
+        $sortBy = $request->get('sort_by', 'created_at');
+        $sortDir = $request->get('sort_dir', 'desc');
+
+        // Validate sort parameters to prevent SQL injection
+        $allowedSortFields = ['created_at', 'full_name', 'student_id', 'scholarship_amount', 'start_date', 'status'];
+        if (!in_array($sortBy, $allowedSortFields)) {
+            $sortBy = 'created_at';
+        }
+        if (!in_array($sortDir, ['asc', 'desc'])) {
+            $sortDir = 'desc';
+        }
+
+        // Handle full_name sorting in a DB-agnostic way: sort by last_name then first_name
+        if ($sortBy === 'full_name') {
+            $query->orderBy('last_name', $sortDir)->orderBy('first_name', $sortDir);
+        } else {
+            $query->orderBy($sortBy, $sortDir);
+        }
+
+        // Show 10 per page, preserve query string for pagination links
+        $scholars = $query->paginate(10)->appends($request->query());
 
         // Get scholarship types from config
         $scholarshipTypes = config('scholarships.types');
 
-        return view('scholars.index', compact('scholars', 'scholarshipTypes'));
+        return view('scholars.index', compact('scholars', 'scholarshipTypes', 'sortBy', 'sortDir'));
     }
 
     public function create()
@@ -255,5 +280,47 @@ class ScholarController extends Controller
             'Content-Type' => 'text/csv; charset=utf-8',
             'Content-Disposition' => 'attachment; filename="scholars_template.csv"',
         ]);
+    }
+
+    /**
+     * Bulk graduate scholars
+     */
+    public function bulkGraduate(Request $request)
+    {
+        $request->validate([
+            'scholar_ids' => 'required|string',
+        ]);
+
+        $ids = explode(',', $request->scholar_ids);
+        $ids = array_map('intval', array_filter($ids));
+
+        if (empty($ids)) {
+            return redirect()->route('scholars.index')->with('error', 'No scholars selected.');
+        }
+
+        $count = Scholar::whereIn('id', $ids)->where('status', '!=', 'graduated')->update(['status' => 'graduated']);
+
+        return redirect()->route('scholars.index')->with('success', "Successfully marked {$count} scholar(s) as graduated!");
+    }
+
+    /**
+     * Bulk delete scholars
+     */
+    public function bulkDelete(Request $request)
+    {
+        $request->validate([
+            'scholar_ids' => 'required|string',
+        ]);
+
+        $ids = explode(',', $request->scholar_ids);
+        $ids = array_map('intval', array_filter($ids));
+
+        if (empty($ids)) {
+            return redirect()->route('scholars.index')->with('error', 'No scholars selected.');
+        }
+
+        $count = Scholar::whereIn('id', $ids)->delete();
+
+        return redirect()->route('scholars.index')->with('success', "Successfully deleted {$count} scholar(s)!");
     }
 }

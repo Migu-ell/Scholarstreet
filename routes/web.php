@@ -7,6 +7,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AccountSettingsController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\LoginOtpController;
+use App\Http\Controllers\GoogleOAuthController;
+use App\Http\Controllers\StudentDashboardController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +27,28 @@ Route::get('/login/verify-otp', [LoginOtpController::class, 'showVerify'])->name
 Route::post('/login/verify-otp', [LoginOtpController::class, 'verifyOtp'])->name('login.verify-otp.submit');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+// Google OAuth Routes (Student Login)
+Route::get('/auth/google', [GoogleOAuthController::class, 'redirect'])->name('auth.google');
+Route::get('/auth/google/callback', [GoogleOAuthController::class, 'callback'])->name('auth.google.callback');
+Route::post('/auth/logout', [GoogleOAuthController::class, 'logout'])->name('auth.logout');
+
+// Debug route to test session
+Route::get('/debug/session', function () {
+    return response()->json([
+        'session_id' => session()->getId(),
+        'session_driver' => config('session.driver'),
+        'app_url' => config('app.url'),
+        'google_redirect' => config('services.google.redirect'),
+        'authenticated' => auth()->check(),
+        'user' => auth()->user() ? ['id' => auth()->user()->id, 'email' => auth()->user()->email, 'user_type' => auth()->user()->user_type] : null,
+    ]);
+});
+
+// Student public login page (Google OAuth and Email OTP options)
+Route::get('/student/login', function () {
+    return view('student.login');
+})->name('student.login');
+
 // Redirect root to login if not authenticated, otherwise to dashboard
 Route::get('/', function () {
     if (Auth::check()) {
@@ -42,6 +66,9 @@ Route::get('scholars/import/show', [ScholarController::class, 'showImport'])->na
 Route::post('scholars/import/preview', [ScholarController::class, 'previewImport'])->name('scholars.import.preview');
 Route::post('scholars/import/confirm', [ScholarController::class, 'confirmImport'])->name('scholars.import.confirm');
 Route::get('scholars/import/template', [ScholarController::class, 'downloadTemplate'])->name('scholars.import.template');
+Route::patch('scholars/{scholar}/graduate', [ScholarController::class, 'graduate'])->name('scholars.graduate');
+Route::post('scholars/bulk/graduate', [ScholarController::class, 'bulkGraduate'])->name('scholars.bulk-graduate');
+Route::post('scholars/bulk/delete', [ScholarController::class, 'bulkDelete'])->name('scholars.bulk-delete');
 
 // Location Analytics Routes (Third API Integration)
 Route::get('/analytics/locations', [AnalyticsController::class, 'locations'])->name('analytics.locations');
@@ -49,6 +76,7 @@ Route::get('/analytics/locations/export', [AnalyticsController::class, 'exportLo
 
 // Notification Routes
 Route::resource('notifications', NotificationController::class);
+Route::post('notifications/bulk/delete', [NotificationController::class, 'bulkDelete'])->name('notifications.bulk-delete');
 Route::post('notifications/quick-announcement', [NotificationController::class, 'quickAnnouncement'])->name('notifications.quick-announcement');
 Route::post('notifications/quick-sms', [NotificationController::class, 'quickSMSAnnouncement'])->name('notifications.quick-sms');
 Route::get('notifications/sms-balance', [NotificationController::class, 'checkSMSBalance'])->name('notifications.sms-balance');
@@ -58,7 +86,6 @@ Route::get('notifications/{notification}/recipients', [NotificationController::c
 Route::get('sms/settings', function () {
     return view('sms.settings');
 })->name('sms.settings');
-Route::patch('scholars/{scholar}/graduate', [ScholarController::class, 'graduate'])->name('scholars.graduate');
 
 // Account Settings Routes
 Route::get('/account/settings', [AccountSettingsController::class, 'index'])->name('account.settings');
@@ -89,3 +116,11 @@ Route::get('/dashboard', function () {
 })->name('dashboard');
 
 }); // End of protected routes group
+
+// Student Routes (Protected with StudentMiddleware)
+Route::middleware(['auth', 'student'])->group(function () {
+    Route::get('/student/dashboard', [StudentDashboardController::class, 'index'])->name('student.dashboard.index');
+    Route::get('/student/analytics', [StudentDashboardController::class, 'analytics'])->name('student.dashboard.analytics');
+    Route::post('/student/claims/{claim}/update', [StudentDashboardController::class, 'updateClaim'])->name('student.claims.update');
+    Route::get('/student/years', [StudentDashboardController::class, 'getYears'])->name('student.years');
+});

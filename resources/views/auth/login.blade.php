@@ -6,44 +6,234 @@
     <title>Admin Login - ScholarStreet</title>
     <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #C62828 0%, #A91F1F 100%);
+            min-height: 100vh;
+        }
+        .login-container {
+            display: flex;
+            min-height: 100vh;
+        }
+        .login-brand {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            padding: 3rem;
+            background: linear-gradient(135deg, rgba(198, 40, 40, 0.95) 0%, rgba(169, 31, 31, 0.95) 100%);
+        }
+        .login-form {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #F5F5F7;
+            padding: 2rem;
+        }
+        .form-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 400px;
+        }
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        .form-label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 0.5rem;
+        }
+        .form-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid #E5E7EB;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+            background: #FAFBFC;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: #C62828;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.1);
+        }
+        .btn-login {
+            width: 100%;
+            padding: 0.875rem;
+            background: linear-gradient(135deg, #C62828 0%, #A91F1F 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(198, 40, 40, 0.3);
+        }
+        .btn-login:active {
+            transform: translateY(0);
+        }
+        .divider {
+            margin: 1.5rem 0;
+            text-align: center;
+            font-size: 0.9rem;
+            color: #9CA3AF;
+        }
+        .divider::before,
+        .divider::after {
+            content: '';
+            display: inline-block;
+            width: 45%;
+            height: 1px;
+            background: #E5E7EB;
+            vertical-align: middle;
+        }
+        .divider::before {
+            margin-right: 1rem;
+        }
+        .divider::after {
+            margin-left: 1rem;
+        }
+        .btn-otp {
+            width: 100%;
+            padding: 0.75rem;
+            background: white;
+            border: 2px solid #C62828;
+            color: #C62828;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .btn-otp:hover {
+            background: #FEF2F2;
+        }
+        .alert {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.9rem;
+        }
+        .alert-success {
+            background: #ECFDF5;
+            border: 1px solid #86EFAC;
+            color: #166534;
+        }
+        .alert-error {
+            background: #FEF2F2;
+            border: 1px solid #FECACA;
+            color: #991B1B;
+        }
+        .brand-icon {
+            width: 64px;
+            height: 64px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            font-size: 2rem;
+        }
+        .brand-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+        .brand-subtitle {
+            font-size: 0.95rem;
+            opacity: 0.9;
+        }
+        @media (max-width: 768px) {
+            .login-container {
+                flex-direction: column;
+            }
+            .login-brand {
+                padding: 2rem;
+                min-height: 200px;
+            }
+            .login-form {
+                padding: 1.5rem;
+            }
+        }
+    </style>
 </head>
-<body class="bg-gray-50">
-    <div class="min-h-screen flex items-center justify-center px-4 py-12" style="background: #f5f5f5;">
-        <div class="w-full max-w-md">
-            <!-- Logo/Header -->
-                <div class="text-center mb-8">
-                    <div class="mb-4">
-                        <img src="{{ asset('images/loginheader.png') }}" alt="ScholarStreet Header" class="w-full mx-auto">
-                    </div>
-                    <h1 class="text-5xl font-bold text-gray-900 tracking-wider"></h1>
-                    <p class="text-gray-600 mt-4 text-lg">Please Login</p>
+<body>
+    <div class="login-container">
+        <!-- Brand Section -->
+        <div class="login-brand">
+            <div class="text-center">
+                <div class="brand-icon">
+                    <i class="fas fa-book-reader"></i>
                 </div>
+                <h1 class="brand-title">ScholarStreet</h1>
+                <p class="brand-subtitle">BSU Scholarship Management</p>
+                <p class="mt-6 opacity-80">Secure admin access to manage scholarships and scholar information</p>
+            </div>
+        </div>
 
-            <!-- Login Card -->
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-8">
+        <!-- Form Section -->
+        <div class="login-form">
+            <div class="form-card">
+                <h2 style="font-size: 1.5rem; font-weight: 700; color: #111827; margin-bottom: 0.5rem;">Welcome Back</h2>
+                <p style="color: #6B7280; margin-bottom: 1.5rem; font-size: 0.9rem;">Sign in to your account to continue</p>
+
                 <!-- Success Message -->
                 @if(session('success'))
-                    <div class="mb-6 bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-md text-sm">
-                        {{ session('success') }}
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle"></i>
+                        <span>{{ session('success') }}</span>
                     </div>
                 @endif
 
                 <!-- Error Message -->
                 @if($errors->any())
-                    <div class="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md text-sm">
-                        @foreach($errors->all() as $error)
-                            {{ $error }}
-                        @endforeach
+                    <div class="alert alert-error">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <span>
+                            @foreach($errors->all() as $error)
+                                {{ $error }}<br>
+                            @endforeach
+                        </span>
                     </div>
                 @endif
 
-                <form method="POST" action="{{ route('login.submit') }}" class="space-y-5">
+                <form method="POST" action="{{ route('login.submit') }}" id="loginForm">
                     @csrf
                     
-                    <!-- Username -->
-                    <div>
-                        <label for="username" class="block text-sm font-medium text-gray-700 mb-2">
-                            Username
+                    <div class="form-group">
+                        <label for="username" class="form-label">
+                            <i class="fas fa-user mr-2 text-red-600"></i>Username
                         </label>
                         <input 
                             type="text" 
@@ -52,50 +242,51 @@
                             value="{{ old('username') }}"
                             required 
                             autofocus
-                            class="w-full px-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#009933] focus:border-transparent"
+                            class="form-input"
                             placeholder="Enter your username"
                         >
                     </div>
 
-                    <!-- Password -->
-                    <div>
-                        <label for="password" class="block text-sm font-medium text-gray-700 mb-2">
-                            Password
+                    <div class="form-group">
+                        <label for="password" class="form-label">
+                            <i class="fas fa-lock mr-2 text-red-600"></i>Password
                         </label>
                         <input 
                             type="password" 
                             id="password" 
                             name="password" 
                             required
-                            class="w-full px-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#009933] focus:border-transparent" 
+                            class="form-input" 
                             placeholder="Enter your password"
                         >
                     </div>
 
-                    <!-- Login Button -->
                     <button 
                         type="submit"
-                        class="w-full bg-[#009933] hover:bg-[#007722] text-white font-semibold py-3 px-4 rounded-md transition duration-200 focus:outline-none focus:ring-2 focus:ring-[#009933] focus:ring-offset-2"
+                        class="btn-login"
+                        id="loginBtn"
                     >
-                        Login to Dashboard
+                        <i class="fas fa-sign-in-alt"></i>
+                        Sign In
                     </button>
                 </form>
 
-                <div class="mt-4 text-center">
-                    <button id="openOtp" class="text-sm text-[#d10000] hover:text-red-700 underline">Forgot password / Login with OTP</button>
-                </div>
-            </div>
+                <div class="divider">or</div>
 
-            <!-- Footer -->
-            <div class="text-center mt-6 text-sm text-gray-600">
-                <p>ScholarStreet • Secure Admin Access</p>
-                <p class="mt-1">© {{ date('Y') }} ScholarStreet. All rights reserved.</p>
+                <button id="openOtp" class="btn-otp">
+                    <i class="fas fa-shield-alt"></i>
+                    Login with OTP
+                </button>
+
+                <div style="margin-top: 1.5rem; text-align: center; font-size: 0.85rem; color: #9CA3AF;">
+                    <p>© {{ date('Y') }} ScholarStreet. All rights reserved.</p>
+                </div>
             </div>
         </div>
     </div>
+
     <script>
-        //Silently refresh CSRF token periodically
-        // Refresh CSRF token every 60 minutes before 120-minute session expiry
+        // CSRF token refresh
         setInterval(() => {
             fetch('{{ route("login") }}', {
                 method: 'GET',
@@ -103,58 +294,53 @@
             })
             .then(response => response.text())
             .then(html => {
-                // Extract new CSRF token from the fresh login page
                 const parser = new DOMParser();
                 const doc = parser.parseFromString(html, 'text/html');
-                const newToken = doc.querySelector('input[name="_token"]').value;
-                
-                // Update the current page's CSRF token
-                document.querySelector('input[name="_token"]').value = newToken;
+                const newToken = doc.querySelector('input[name="_token"]')?.value;
+                if (newToken) {
+                    document.querySelector('input[name="_token"]').value = newToken;
+                }
             })
-            .catch(err => {
-                // If fetch fails, just log it (don't disturb user)
-                console.log('CSRF token refresh scheduled for next interval');
-            });
-        }, 60 * 60 * 1000); // Every 60 minutes
+            .catch(err => console.log('CSRF refresh scheduled'));
+        }, 60 * 60 * 1000);
 
-        // Handle form submission gracefully
-        document.querySelector('form').addEventListener('submit', function(e) {
-            const submitBtn = this.querySelector('button[type="submit"]');
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Logging in...';
+        // Form submission
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            const btn = document.getElementById('loginBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>Signing in...';
             
-            // Re-enable after 3 seconds in case of error
             setTimeout(() => {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Login to Dashboard';
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-sign-in-alt"></i>Sign In';
             }, 3000);
         });
 
-        // OTP login modal logic
-        const openOtp = document.getElementById('openOtp');
-        const otpRoute = "{{ route('login.request-otp') }}";
-        const csrfToken = "{{ csrf_token() }}";
-        openOtp?.addEventListener('click', () => {
-            const modalHtml = ''
-                + '                <div id="otpModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">\n'
-                + '    <div class="bg-white rounded-lg p-6 w-full max-w-md">\n'
-                + '        <h3 class="text-xl font-semibold mb-2">Login with OTP</h3>\n'
-                + '        <p class="text-sm text-gray-600 mb-4">Enter your username, email, or phone number to receive a one-time code.</p>\n'
-                + '        <form method="POST" action="' + otpRoute + '" id="otpRequestForm">\n'
-                + '            <input type="hidden" name="_token" value="' + csrfToken + '">\n'
-                + '            <input type="text" name="identifier" required placeholder="username / email / phone" class="w-full border border-gray-300 rounded px-3 py-2 mb-3">\n'
-                + '            <div class="flex gap-2 justify-end">\n'
-                + '                <button type="button" id="cancelOtp" class="px-4 py-2 rounded bg-gray-200">Cancel</button>\n'
-                + '                <button type="submit" class="px-4 py-2 rounded bg-[#009933] text-white">Send OTP</button>\n'
-                + '            </div>\n'
-                + '        </form>\n'
-                + '    </div>\n'
-                + '</div>';
-
-            document.body.insertAdjacentHTML('beforeend', modalHtml);
-
-            document.getElementById('cancelOtp').addEventListener('click', () => {
-                document.getElementById('otpModal')?.remove();
+        // OTP modal
+        document.getElementById('openOtp').addEventListener('click', () => {
+            const modal = document.createElement('div');
+            modal.id = 'otpModal';
+            modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:50;';
+            modal.innerHTML = `
+                <div style="background:white;border-radius:12px;padding:2rem;width:100%;max-width:400px;box-shadow:0 20px 25px rgba(0,0,0,0.15);">
+                    <h3 style="font-size:1.25rem;font-weight:700;margin-bottom:0.5rem;">Login with OTP</h3>
+                    <p style="color:#6B7280;margin-bottom:1.5rem;font-size:0.9rem;">Enter your credentials to receive a one-time code</p>
+                    <form method="POST" action="{{ route('login.request-otp') }}">
+                        @csrf
+                        <div style="margin-bottom:1rem;">
+                            <label style="display:block;font-size:0.9rem;font-weight:600;color:#374151;margin-bottom:0.5rem;">Username / Email / Phone</label>
+                            <input type="text" name="identifier" required placeholder="Enter your identifier" style="width:100%;padding:0.75rem 1rem;border:1px solid #E5E7EB;border-radius:8px;font-size:0.95rem;">
+                        </div>
+                        <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
+                            <button type="button" onclick="document.getElementById('otpModal').remove()" style="padding:0.625rem 1rem;background:#E5E7EB;border:none;border-radius:8px;font-weight:600;cursor:pointer;">Cancel</button>
+                            <button type="submit" style="padding:0.625rem 1rem;background:#C62828;color:white;border:none;border-radius:8px;font-weight:600;cursor:pointer;">Send OTP</button>
+                        </div>
+                    </form>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) modal.remove();
             });
         });
     </script>

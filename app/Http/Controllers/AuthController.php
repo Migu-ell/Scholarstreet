@@ -39,6 +39,13 @@ class AuthController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
+            // Redirect based on user type
+            $user = Auth::user();
+            if ($user->isStudent()) {
+                return redirect()->intended(route('student.dashboard.index'))
+                    ->with('success', 'Welcome to Student Dashboard!');
+            }
+
             return redirect()->intended(route('dashboard'))
                 ->with('success', 'Welcome to ScholarStreet Admin Dashboard!');
         }
