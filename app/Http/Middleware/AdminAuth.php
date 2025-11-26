@@ -21,6 +21,12 @@ class AdminAuth
                 ->with('error', 'Please login to access the admin dashboard.');
         }
 
+        // Ensure user is an admin, not a student
+        if (!Auth::user()->isAdmin()) {
+            return redirect()->route('student.dashboard.index')
+                ->with('error', 'You do not have permission to access the admin dashboard.');
+        }
+
         return $next($request);
     }
 }

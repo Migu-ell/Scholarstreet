@@ -14,27 +14,28 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // Create admin user with credentials from .env (with secure defaults)
+        User::updateOrCreate(
+            ['email' => env('ADMIN_EMAIL', 'admin@scholarstreet.com')],
+            [
+                'name' => env('ADMIN_USERNAME', 'Admin'),
+                'email' => env('ADMIN_EMAIL', 'admin@scholarstreet.com'),
+                'password' => Hash::make(env('ADMIN_PASSWORD', 'changeme123')),
+                'phone_number' => env('ADMIN_PHONE', '09171234567'),
+                'user_type' => 'admin', // CRITICAL: Mark as admin!
+            ]
+        );
 
-        // Basic admin/test user with known password
-        User::create([
-            'name' => 'Admin',
-            'email' => 'admin@example.com',
-            'password' => Hash::make('scholarship2025'),
-            'phone_number' => '09171234567', // Add default phone number
-        ]);
+        echo "\n✅ Admin user created/updated!\n";
+        echo "   Username: " . env('ADMIN_USERNAME', 'Admin') . "\n";
+        echo "   Email: " . env('ADMIN_EMAIL', 'admin@scholarstreet.com') . "\n";
+        echo "   Password: (from ADMIN_PASSWORD in .env)\n";
+        echo "\n⚠️  Remember to change default password in .env!\n";
 
-        // Note: ScholarshipType model has been removed. 
-        // Scholarship types are now stored as strings in the scholarship_type column.
-        // Available types: Academic Excellence, Athletic Scholarship, Need-Based Scholarship,
-        // Merit Scholarship, STEM Scholarship, Arts Scholarship, Community Service Scholarship, Other
-        
-        // Optional: quick sample scholars (commented out by default)
-        /*
-        $scholarshipTypes = ['Academic Excellence', 'Athletic Scholarship', 'Need-Based Scholarship', 'Merit Scholarship', 'STEM Scholarship', 'Arts Scholarship', 'Community Service Scholarship', 'Other'];
-        \App\Models\Scholar::factory()->count(5)->create([
-            'scholarship_type' => $scholarshipTypes[array_rand($scholarshipTypes)],
-        ]);
-        */
+        // Note: Student accounts are auto-created when:
+        // 1. Admin adds a scholar (email as username, SR-code as password)
+        // 2. Admin imports scholars via CSV (same as above)
+        // 3. Scholar logs in via Google OAuth (if their email is in scholars table)
+        // No need for a student seeder!
     }
 }

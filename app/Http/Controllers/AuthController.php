@@ -29,18 +29,21 @@ class AuthController extends Controller
             'password' => 'required',
         ]);
 
-        // Attempt to authenticate using Laravel's Auth system
-        // We use 'name' field instead of 'email' since that's how users are stored
-        $credentials = [
-            'name' => $request->username,
-            'password' => $request->password,
-        ];
+        $username = $request->username;
+        $password = $request->password;
 
-        if (Auth::attempt($credentials, $request->boolean('remember'))) {
+        // Try to authenticate - check both 'name' field and 'email' field
+        // Admin uses 'name' field (e.g., "Admin")
+        // Students can use their email (gsuite)
+        $user = \App\Models\User::where('name', $username)
+            ->orWhere('email', $username)
+            ->first();
+
+        if ($user && \Illuminate\Support\Facades\Hash::check($password, $user->password)) {
+            Auth::login($user, $request->boolean('remember'));
             $request->session()->regenerate();
 
             // Redirect based on user type
-            $user = Auth::user();
             if ($user->isStudent()) {
                 return redirect()->intended(route('student.dashboard.index'))
                     ->with('success', 'Welcome to Student Dashboard!');

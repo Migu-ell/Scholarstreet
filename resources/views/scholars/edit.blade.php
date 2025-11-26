@@ -21,7 +21,7 @@
 </div>
 
 
-<div class="card-modern">
+<div class="card-modern p-8">
     <form action="{{ route('scholars.update', $scholar) }}" method="POST" enctype="multipart/form-data">
         @csrf
         @method('PUT')

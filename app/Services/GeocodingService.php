@@ -41,8 +41,13 @@ class GeocodingService
                         'longitude' => floatval($location['lon']),
                         'display_name' => $location['display_name'],
                         'address_components' => [
-                            'city' => $location['address']['city'] ?? $location['address']['municipality'] ?? '',
-                            'province' => $location['address']['state'] ?? '',
+                            'city' => $location['address']['city'] 
+                                ?? $location['address']['municipality'] 
+                                ?? $location['address']['town'] 
+                                ?? $location['address']['village'] 
+                                ?? $location['address']['county']
+                                ?? '',
+                            'province' => $location['address']['state'] ?? $location['address']['province'] ?? '',
                             'region' => $location['address']['region'] ?? '',
                             'country' => $location['address']['country'] ?? 'Philippines'
                         ],

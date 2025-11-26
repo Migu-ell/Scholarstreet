@@ -39,11 +39,14 @@ class Scholar extends Model
         'scholarship_amount' => 'decimal:2'
     ];
 
+    // Append full_name to JSON serialization
+    protected $appends = ['full_name'];
+
     // Accessors (removed notifications relationship since we now use bulk notifications)
     protected function fullName(): Attribute
     {
         return Attribute::make(
-            get: fn () => trim($this->first_name . ' ' . $this->middle_name . ' ' . $this->last_name)
+            get: fn () => trim($this->first_name . ' ' . ($this->middle_name ? $this->middle_name . ' ' : '') . $this->last_name)
         );
     }
 

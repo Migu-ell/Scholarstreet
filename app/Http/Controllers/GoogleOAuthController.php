@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\Scholar;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
@@ -59,7 +60,14 @@ class GoogleOAuthController extends Controller
             // Verify email is from allowed school domain (optional)
             if (!$this->isValidSchoolEmail($googleUser->getEmail())) {
                 Log::warning('Rejected Google email domain', ['email' => $googleUser->getEmail()]);
-                return redirect()->route('student.login')->with('error', 'Please use your school email address to login.');
+                return redirect()->route('login')->withErrors(['error' => 'Please use your school email address (@g.batstate-u.edu.ph) to login.']);
+            }
+
+            // SECURITY: Verify that the email belongs to a registered scholar
+            $scholar = Scholar::where('email', $googleUser->getEmail())->first();
+            if (!$scholar) {
+                Log::warning('OAuth attempt by non-scholar email', ['email' => $googleUser->getEmail()]);
+                return redirect()->route('login')->withErrors(['error' => 'Your email is not registered as a scholar. Please contact the scholarship office.']);
             }
 
             // Try to find user by google_id first, then by email
@@ -117,7 +125,7 @@ class GoogleOAuthController extends Controller
                 'message' => $e->getMessage(),
                 'line' => $e->getLine(),
             ]);
-            return redirect()->route('student.login')->with('error', 'Session expired. Please try logging in again.');
+            return redirect()->route('login')->withErrors(['error' => 'Session expired. Please try logging in again.']);
         } catch (\Exception $e) {
             // Log exception for debugging OAuth failures
             $this->writeOAuthLog('ERROR: Exception during callback', [
@@ -126,7 +134,7 @@ class GoogleOAuthController extends Controller
                 'code' => $e->getCode(),
                 'line' => $e->getLine(),
             ]);
-            return redirect()->route('student.login')->with('error', 'Authentication failed. Please try again.');
+            return redirect()->route('login')->withErrors(['error' => 'Authentication failed. Please try again.']);
         }
     }
 
@@ -136,10 +144,8 @@ class GoogleOAuthController extends Controller
      */
     private function isValidSchoolEmail($email)
     {
-        // Example: allow @school.edu domain
+        // Only allow BatState-U school email domain
         $allowedDomains = [
-            // For development/testing you can include common providers; replace with your real school domains in production
-            'gmail.com',
             'g.batstate-u.edu.ph',
         ];
 
@@ -160,6 +166,6 @@ class GoogleOAuthController extends Controller
     public function logout()
     {
         Auth::logout();
-        return redirect()->route('student.login')->with('success', 'You have been logged out.');
+        return redirect()->route('login')->with('success', 'You have been logged out.');
     }
 }

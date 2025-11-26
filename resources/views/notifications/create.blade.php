@@ -57,8 +57,9 @@
 
     <!-- Main Form Container -->
     <div class="max-w-4xl mx-auto px-4 py-8">
-        <form action="{{ route('notifications.store') }}" method="POST" class="space-y-8">
+        <form action="{{ route('notifications.store') }}" method="POST" class="space-y-8" id="notificationForm">
             @csrf
+            <input type="hidden" name="send_immediately" value="1">
             
             <!-- Message Composition Section -->
             <div class="bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden">
@@ -140,12 +141,13 @@
                     <!-- Two-column grid for recipients and method -->
                     <div class="grid md:grid-cols-2 gap-6 pb-4">
                         <div>
-                            <label for="recipients" class="block text-sm font-semibold text-gray-900 mb-3">
+                            <label for="recipient_type" class="block text-sm font-semibold text-gray-900 mb-3">
                                 Send To <span class="text-red-600">*</span>
+                                <span id="totalRecipientCount" class="ml-2 px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-bold rounded-full"></span>
                             </label>
                             <select 
-                                id="recipients" 
-                                name="recipients" 
+                                id="recipient_type" 
+                                name="recipient_type" 
                                 class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-white text-gray-900"
                             >
                                 <option value="all_active">All Active Scholars</option>
@@ -155,6 +157,8 @@
                                 <option value="by_scholarship">Filter by Scholarship Type</option>
                                 <option value="specific">Select Specific Individuals</option>
                             </select>
+                            <!-- Hidden container for actual recipient IDs -->
+                            <div id="recipientIdsContainer"></div>
                         </div>
                         
                         <div>
@@ -264,9 +268,9 @@
             
             <!-- Message Templates Section -->
             <div class="bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden">
-                <div class="bg-gradient-to-r from-purple-50 to-transparent px-8 py-8 border-b border-gray-100">
-            <!-- Message Templates Section -->
-            <div class="bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden">
+                <div class="bg-gradient-to-r from-purple-50 to-transparent px-8 py-6 border-b border-gray-100">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-purple-100 p-2.5 rounded-lg">
                             <i class="fas fa-file-lines text-purple-600 text-lg"></i>
                         </div>
                         <div>
@@ -354,10 +358,10 @@
             </div>
             
             <!-- Live Preview Section -->
-            <div id="live-preview" class="hidden bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-                <div class="bg-gradient-to-r from-amber-50 to-transparent px-8 py-6 border-b border-gray-100">
-            <!-- Live Preview Section -->
             <div id="live-preview" class="hidden bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden">
+                <div class="bg-gradient-to-r from-amber-50 to-transparent px-8 py-6 border-b border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
                             <div class="bg-amber-100 p-2.5 rounded-lg">
                                 <i class="fas fa-eye text-amber-600 text-lg"></i>
                             </div>
@@ -471,8 +475,11 @@
 <script>
 const subject = document.getElementById('subject');
 const message = document.getElementById('message');
-const recipientSelect = document.getElementById('recipients');
+const recipientTypeSelect = document.getElementById('recipient_type');
 const sendMethod = document.getElementById('send_method');
+
+// Scholar data for different selection types (from PHP)
+const allScholars = @json(\App\Models\Scholar::select('id', 'status', 'scholarship_type')->get());
 
 // Counter for subject
 subject.addEventListener('input', () => {
@@ -492,9 +499,69 @@ message.addEventListener('input', () => {
 });
 
 // Toggle recipient filters
-recipientSelect.addEventListener('change', function() {
+recipientTypeSelect.addEventListener('change', function() {
     document.getElementById('scholarshipTypeFilter').classList.toggle('hidden', this.value !== 'by_scholarship');
     document.getElementById('scholarSelector').classList.toggle('hidden', this.value !== 'specific');
+    updateRecipientIds();
+});
+
+// Get scholar IDs based on selection type
+function getScholarIdsByType(type, scholarshipTypes = []) {
+    switch(type) {
+        case 'all_active':
+            return allScholars.filter(s => s.status === 'active').map(s => s.id);
+        case 'all_graduated':
+            return allScholars.filter(s => s.status === 'graduated').map(s => s.id);
+        case 'all_inactive':
+            return allScholars.filter(s => s.status === 'suspended' || s.status === 'inactive').map(s => s.id);
+        case 'all_scholars':
+            return allScholars.map(s => s.id);
+        case 'by_scholarship':
+            return allScholars.filter(s => scholarshipTypes.includes(s.scholarship_type)).map(s => s.id);
+        case 'specific':
+            return Array.from(document.querySelectorAll('.scholar-checkbox:checked')).map(cb => parseInt(cb.value));
+        default:
+            return [];
+    }
+}
+
+// Update hidden recipient IDs inputs
+function updateRecipientIds() {
+    const container = document.getElementById('recipientIdsContainer');
+    const countDisplay = document.getElementById('totalRecipientCount');
+    const type = recipientTypeSelect.value;
+    
+    let scholarshipTypes = [];
+    if (type === 'by_scholarship') {
+        scholarshipTypes = Array.from(document.querySelectorAll('input[name="scholarship_types[]"]:checked')).map(cb => cb.value);
+    }
+    
+    const ids = getScholarIdsByType(type, scholarshipTypes);
+    
+    // Clear and repopulate hidden inputs
+    container.innerHTML = '';
+    ids.forEach(id => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'recipients[]';
+        input.value = id;
+        container.appendChild(input);
+    });
+    
+    // Update count display
+    if (ids.length > 0) {
+        countDisplay.textContent = ids.length + ' recipient' + (ids.length !== 1 ? 's' : '');
+        countDisplay.classList.remove('hidden');
+    } else {
+        countDisplay.textContent = '0 recipients';
+        countDisplay.classList.add('text-red-600', 'bg-red-100');
+        countDisplay.classList.remove('text-blue-700', 'bg-blue-100');
+    }
+}
+
+// Update recipient IDs when scholarship type checkboxes change
+document.querySelectorAll('input[name="scholarship_types[]"]').forEach(cb => {
+    cb.addEventListener('change', updateRecipientIds);
 });
 
 // Scholar search and filter
@@ -518,11 +585,13 @@ function filterScholars() {
 function selectAllScholars() {
     document.querySelectorAll('.scholar-item:not(.hidden) .scholar-checkbox').forEach(cb => cb.checked = true);
     updateSelectedCount();
+    updateRecipientIds();
 }
 
 function deselectAllScholars() {
     document.querySelectorAll('.scholar-checkbox').forEach(cb => cb.checked = false);
     updateSelectedCount();
+    updateRecipientIds();
 }
 
 function updateSelectedCount() {
@@ -531,7 +600,23 @@ function updateSelectedCount() {
 }
 
 document.querySelectorAll('.scholar-checkbox').forEach(cb => {
-    cb.addEventListener('change', updateSelectedCount);
+    cb.addEventListener('change', () => {
+        updateSelectedCount();
+        updateRecipientIds();
+    });
+});
+
+// Initialize recipient IDs on page load
+document.addEventListener('DOMContentLoaded', updateRecipientIds);
+
+// Form validation before submit
+document.getElementById('notificationForm').addEventListener('submit', function(e) {
+    const recipientInputs = document.querySelectorAll('input[name="recipients[]"]');
+    if (recipientInputs.length === 0) {
+        e.preventDefault();
+        alert('Please select at least one recipient before sending the notification.');
+        return false;
+    }
 });
 
 // Message templates

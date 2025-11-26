@@ -3,183 +3,429 @@
 @section('title', 'Account Settings')
 
 @section('content')
-    <style>
-        /* Page-specific Account Settings adjustments per spec */
-        .account-container{max-width:1000px;margin:0 auto;padding:12px 16px}
-        .account-container .card{border-radius:14px;border:1px solid #e5e5e5;box-shadow:0 2px 8px rgba(0,0,0,0.05);background:white}
-        .account-container .card {padding:24px}
-        .account-container .section-title{font-size:20px;font-weight:600;margin-bottom:6px;color:#111827}
-        .account-container label{font-size:14px;font-weight:600;color:#333;display:block;margin-bottom:6px}
-        .account-container .muted, .account-container .small-muted{color:#555}
-        .account-container .form-input{padding:10px 12px;border-radius:10px;border:1px solid #ddd;box-shadow:none}
-        .account-container .form-input:focus{outline:none;box-shadow:0 0 0 6px rgba(198,40,40,0.06);border-color:#C62828}
-        .account-container .btn{border-radius:8px;padding:10px 14px;font-weight:600}
-        .account-container .btn-right{display:flex;justify-content:flex-end}
-        .security-panel{background:#fff4f4;border-left:4px solid #d32f2f;border-radius:8px;padding:16px}
-        .account-container .card + .card{margin-top:18px}
-    </style>
+<style>
+    .settings-container { max-width: 800px; margin: 0 auto; }
+    
+    .settings-header {
+        background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+        color: white;
+        padding: 24px 28px;
+        border-radius: 16px;
+        margin-bottom: 24px;
+    }
+    .settings-header h1 { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+    .settings-header p { opacity: 0.9; font-size: 14px; }
+    
+    .profile-card {
+        background: white;
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        margin-bottom: 20px;
+    }
+    
+    .profile-header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #f3f4f6;
+        margin-bottom: 20px;
+    }
+    
+    .profile-avatar {
+        width: 64px;
+        height: 64px;
+        background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 24px;
+        font-weight: 700;
+    }
+    
+    .profile-info h2 { font-size: 20px; font-weight: 600; color: #111827; }
+    .profile-info p { font-size: 14px; color: #6b7280; }
+    
+    .profile-stats {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+    }
+    
+    .stat-item {
+        background: #f9fafb;
+        padding: 12px 16px;
+        border-radius: 10px;
+    }
+    .stat-item label { font-size: 11px; color: #9ca3af; text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px; }
+    .stat-item p { font-size: 14px; color: #111827; font-weight: 500; margin-top: 2px; }
+    
+    .settings-section {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        margin-bottom: 16px;
+        overflow: hidden;
+    }
+    
+    .section-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 18px 24px;
+        cursor: pointer;
+        transition: background 0.2s;
+        border-bottom: 1px solid transparent;
+    }
+    .section-header:hover { background: #f9fafb; }
+    .section-header.active { border-bottom-color: #f3f4f6; }
+    
+    .section-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+    }
+    .section-icon.email { background: #dbeafe; color: #2563eb; }
+    .section-icon.phone { background: #d1fae5; color: #059669; }
+    .section-icon.user { background: #fef3c7; color: #d97706; }
+    .section-icon.password { background: #fee2e2; color: #dc2626; }
+    
+    .section-title { flex: 1; }
+    .section-title h3 { font-size: 15px; font-weight: 600; color: #111827; }
+    .section-title p { font-size: 13px; color: #6b7280; }
+    
+    .section-toggle {
+        color: #9ca3af;
+        transition: transform 0.3s;
+    }
+    .section-header.active .section-toggle { transform: rotate(180deg); }
+    
+    .section-content {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease;
+    }
+    .section-content.open { max-height: 400px; }
+    
+    .section-form {
+        padding: 20px 24px;
+        background: #fafafa;
+    }
+    
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-bottom: 16px;
+    }
+    .form-row.single { grid-template-columns: 1fr; }
+    
+    .form-group label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 6px;
+    }
+    
+    .form-input {
+        width: 100%;
+        padding: 10px 14px;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        font-size: 14px;
+        transition: all 0.2s;
+        background: white;
+    }
+    .form-input:focus {
+        outline: none;
+        border-color: #dc2626;
+        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+    }
+    .form-input:disabled {
+        background: #f3f4f6;
+        color: #6b7280;
+    }
+    
+    .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        padding-top: 4px;
+    }
+    
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        border: none;
+        transition: all 0.2s;
+    }
+    
+    .btn-primary { background: #dc2626; color: white; }
+    .btn-primary:hover { background: #b91c1c; }
+    
+    .btn-success { background: #059669; color: white; }
+    .btn-success:hover { background: #047857; }
+    
+    .btn-warning { background: #d97706; color: white; }
+    .btn-warning:hover { background: #b45309; }
+    
+    .alert {
+        padding: 14px 18px;
+        border-radius: 12px;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        font-size: 14px;
+    }
+    .alert-success { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+    .alert-error { background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; }
+    .alert i { margin-top: 2px; }
+    
+    .security-notice {
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        border-radius: 12px;
+        padding: 16px 20px;
+        margin-top: 8px;
+    }
+    .security-notice h4 {
+        font-size: 14px;
+        font-weight: 600;
+        color: #92400e;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+    .security-notice ul {
+        font-size: 13px;
+        color: #a16207;
+        margin: 0;
+        padding-left: 20px;
+    }
+    .security-notice li { margin-bottom: 4px; }
+</style>
 
-    <div class="account-container">
-    <div class="card card-padding-lg">
-        <div class="mb-4">
-            <div class="text-sm text-gray-500">Account Settings</div>
-            <h1 class="heading-primary">Account Settings — Manage your security, identity, and account details.</h1>
+<div class="settings-container">
+    <!-- Header -->
+    <div class="settings-header">
+        <h1><i class="fas fa-cog mr-2"></i> Account Settings</h1>
+        <p>Manage your security, identity, and account details</p>
+    </div>
+    
+    <!-- Alerts -->
+    @if(session('success'))
+        <div class="alert alert-success">
+            <i class="fas fa-check-circle"></i>
+            <span>{{ session('success') }}</span>
         </div>
+    @endif
 
-        @if(session('success'))
-            <div class="card card-padding-md" style="border-left:4px solid var(--color-success);margin-bottom:16px;">
-                <div class="text-sm" style="color:var(--color-success)">{{ session('success') }}</div>
-            </div>
-        @endif
-
-        @if($errors->any())
-            <div class="card card-padding-md" style="border-left:4px solid var(--color-danger);margin-bottom:16px;">
-                <div class="text-sm" style="color:var(--color-danger)">
-                    <ul class="list-disc list-inside">
-                        @foreach($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            </div>
-        @endif
-
-        <!-- Your Account Info -->
-        <div class="card mb-6">
-            <div class="flex items-center justify-between">
-                <div>
-                    <div class="section-title">Your Account Info</div>
-                    <div class="small-muted">Read-only account details</div>
-                </div>
-            </div>
-
-            <div class="mt-4 readonly-panel">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                        <label class="small-muted uppercase text-xs">Username</label>
-                        <input type="text" class="form-input" value="{{ $admin->name }}" disabled>
-                    </div>
-                    <div>
-                        <label class="small-muted uppercase text-xs">Email</label>
-                        <input type="text" class="form-input" value="{{ $admin->email }}" disabled>
-                    </div>
-                    <div>
-                        <label class="small-muted uppercase text-xs">Phone Number</label>
-                        <input type="text" class="form-input" value="{{ $admin->phone_number ?? 'Not set' }}" disabled>
-                    </div>
-                    <div>
-                        <label class="small-muted uppercase text-xs">Account Created</label>
-                        <input type="text" class="form-input" value="{{ $admin->created_at->format('M d, Y') }}" disabled>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Update Email -->
-        <div class="card mb-6">
-            <div class="flex items-center justify-between">
-                <div>
-                    <div class="section-title">Update Email</div>
-                    <div class="muted">Change your account email address. An OTP will be sent to your current email for verification.</div>
-                </div>
-            </div>
-
-            <form action="{{ route('account.email-update') }}" method="POST" class="mt-4">
-                @csrf
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-                    <div>
-                        <label class="small-muted">New Email</label>
-                        <input type="email" name="new_email" value="{{ old('new_email') }}" class="form-input" placeholder="newemail@example.com" required>
-                    </div>
-                    <div class="btn-right">
-                        <button class="btn btn-primary" type="submit">Request Email Change</button>
-                    </div>
-                </div>
-            </form>
-        </div>
-
-        <!-- Update Phone Number -->
-        <div class="card mb-6">
+    @if($errors->any())
+        <div class="alert alert-error">
+            <i class="fas fa-exclamation-circle"></i>
             <div>
-                <div class="section-title">Update Phone Number</div>
-                <div class="muted">Your phone number is required to receive OTP codes for security verification.</div>
+                @foreach($errors->all() as $error)
+                    <div>{{ $error }}</div>
+                @endforeach
             </div>
-
-            <form action="{{ route('account.phone-update') }}" method="POST" class="mt-4">
-                @csrf
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-                    <div>
-                        <label class="small-muted">Phone Number</label>
-                        <input type="text" name="phone_number" value="{{ old('phone_number', $admin->phone_number) }}" class="form-input" placeholder="09XXXXXXXXX" required>
-                    </div>
-                    <div class="btn-right">
-                        <button class="btn btn-success" type="submit">Update Phone Number</button>
-                    </div>
-                </div>
-            </form>
         </div>
-
-        <!-- Change Username -->
-        <div class="card mb-6">
-            <div>
-                <div class="section-title">Change Username</div>
-                <div class="muted">Changing your username requires SMS verification for security.</div>
+    @endif
+    
+    <!-- Profile Card -->
+    <div class="profile-card">
+        <div class="profile-header">
+            <div class="profile-avatar">
+                {{ strtoupper(substr($admin->name, 0, 1)) }}
             </div>
-
-            <form action="{{ route('account.username-change') }}" method="POST" class="mt-4">
-                @csrf
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-                    <div>
-                        <label class="small-muted">New Username</label>
-                        <input type="text" name="new_username" value="{{ old('new_username') }}" class="form-input" required>
-                    </div>
-                        <div class="btn-right">
-                            <button class="btn btn-primary" type="submit">Request Username Change</button>
-                        </div>
-                </div>
-            </form>
-        </div>
-
-        <!-- Change Password -->
-        <div class="card mb-6">
-            <div>
-                <div class="section-title">Change Password</div>
-                <div class="muted">Changing your password requires SMS verification for security.</div>
+            <div class="profile-info">
+                <h2>{{ $admin->name }}</h2>
+                <p>{{ $admin->email }}</p>
             </div>
-
-            <form action="{{ route('account.password-change') }}" method="POST" class="mt-4 grid grid-cols-1 gap-4">
-                @csrf
-                <div>
-                    <label class="small-muted">Current Password</label>
-                    <input type="password" name="current_password" class="form-input" required>
-                </div>
-                <div>
-                    <label class="small-muted">New Password</label>
-                    <input type="password" name="new_password" class="form-input" required>
-                </div>
-                <div class="flex justify-end">
-                    <button class="btn btn-danger" type="submit">Request Password Change</button>
-                </div>
-            </form>
         </div>
-
-        <div class="card" style="background:#fff4f4;border-left:4px solid #d32f2f;padding:16px;border-radius:8px">
-            <div class="flex items-start gap-3">
-                <div style="color:#d32f2f;font-size:18px">⚠️</div>
-                <div>
-                    <div style="font-weight:600;color:#333">Security Notice</div>
-                    <ul class="text-sm mt-2 space-y-1" style="color:#555">
-                        <li><strong>Email changes:</strong> OTP sent to your current email</li>
-                        <li><strong>Username & Password changes:</strong> OTP sent via SMS</li>
-                        <li><strong>Phone number changes:</strong> Requires current password</li>
-                    </ul>
-                    <div class="small-muted mt-2">Make sure you have access to your email and phone to receive OTP codes.</div>
-                </div>
+        <div class="profile-stats">
+            <div class="stat-item">
+                <label>Phone Number</label>
+                <p>{{ $admin->phone_number ?? 'Not set' }}</p>
+            </div>
+            <div class="stat-item">
+                <label>Account Created</label>
+                <p>{{ $admin->created_at->format('M d, Y') }}</p>
             </div>
         </div>
     </div>
+    
+    <!-- Update Email -->
+    <div class="settings-section">
+        <div class="section-header" onclick="toggleSection(this)">
+            <div class="section-icon email"><i class="fas fa-envelope"></i></div>
+            <div class="section-title">
+                <h3>Update Email</h3>
+                <p>Change your account email address</p>
+            </div>
+            <i class="fas fa-chevron-down section-toggle"></i>
+        </div>
+        <div class="section-content">
+            <form action="{{ route('account.email-update') }}" method="POST" class="section-form">
+                @csrf
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>New Email</label>
+                        <input type="email" name="new_email" class="form-input" placeholder="newemail@example.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Confirm New Email</label>
+                        <input type="email" name="new_email_confirmation" class="form-input" placeholder="Confirm email" required>
+                    </div>
+                </div>
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label>Current Password</label>
+                        <input type="password" name="current_password" class="form-input" placeholder="Enter your password" required>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i> Request Change</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Update Phone -->
+    <div class="settings-section">
+        <div class="section-header" onclick="toggleSection(this)">
+            <div class="section-icon phone"><i class="fas fa-phone"></i></div>
+            <div class="section-title">
+                <h3>Update Phone Number</h3>
+                <p>Required for OTP verification</p>
+            </div>
+            <i class="fas fa-chevron-down section-toggle"></i>
+        </div>
+        <div class="section-content">
+            <form action="{{ route('account.phone-update') }}" method="POST" class="section-form">
+                @csrf
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Phone Number</label>
+                        <input type="text" name="phone_number" class="form-input" value="{{ $admin->phone_number }}" placeholder="09XXXXXXXXX" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Current Password</label>
+                        <input type="password" name="current_password" class="form-input" placeholder="Enter your password" required>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-success"><i class="fas fa-save"></i> Update Phone</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Change Username -->
+    <div class="settings-section">
+        <div class="section-header" onclick="toggleSection(this)">
+            <div class="section-icon user"><i class="fas fa-user"></i></div>
+            <div class="section-title">
+                <h3>Change Username</h3>
+                <p>Requires SMS verification</p>
+            </div>
+            <i class="fas fa-chevron-down section-toggle"></i>
+        </div>
+        <div class="section-content">
+            <form action="{{ route('account.username-change') }}" method="POST" class="section-form">
+                @csrf
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>New Username</label>
+                        <input type="text" name="new_username" class="form-input" placeholder="Enter new username" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Current Password</label>
+                        <input type="password" name="current_password" class="form-input" placeholder="Enter your password" required>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-warning"><i class="fas fa-edit"></i> Request Change</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Change Password -->
+    <div class="settings-section">
+        <div class="section-header" onclick="toggleSection(this)">
+            <div class="section-icon password"><i class="fas fa-lock"></i></div>
+            <div class="section-title">
+                <h3>Change Password</h3>
+                <p>Requires SMS verification</p>
+            </div>
+            <i class="fas fa-chevron-down section-toggle"></i>
+        </div>
+        <div class="section-content">
+            <form action="{{ route('account.password-change') }}" method="POST" class="section-form">
+                @csrf
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Current Password</label>
+                        <input type="password" name="current_password" class="form-input" placeholder="Current password" required>
+                    </div>
+                    <div class="form-group">
+                        <label>New Password</label>
+                        <input type="password" name="new_password" class="form-input" placeholder="Min 8 characters" required>
+                    </div>
+                </div>
+                <div class="form-row single">
+                    <div class="form-group">
+                        <label>Confirm New Password</label>
+                        <input type="password" name="new_password_confirmation" class="form-input" placeholder="Confirm new password" required>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-key"></i> Request Change</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Security Notice -->
+    <div class="security-notice">
+        <h4><i class="fas fa-shield-alt"></i> Security Information</h4>
+        <ul>
+            <li><strong>Email changes</strong> require OTP sent to your current email</li>
+            <li><strong>Username & Password</strong> changes require SMS verification</li>
+            <li><strong>Phone number</strong> changes require your current password</li>
+        </ul>
+    </div>
+</div>
 
-    <script>
-        // Minimal client behavior; server validates and handles flows.
-    </script>
+<script>
+function toggleSection(header) {
+    const content = header.nextElementSibling;
+    const isOpen = content.classList.contains('open');
+    
+    // Close all sections
+    document.querySelectorAll('.section-content').forEach(c => c.classList.remove('open'));
+    document.querySelectorAll('.section-header').forEach(h => h.classList.remove('active'));
+    
+    // Open clicked section if it was closed
+    if (!isOpen) {
+        content.classList.add('open');
+        header.classList.add('active');
+    }
+}
+</script>
 @endsection

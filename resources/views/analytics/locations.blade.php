@@ -136,13 +136,19 @@
         <!-- Status Distribution Chart -->
         <div class="bg-white rounded-lg shadow-sm p-6">
             <h3 class="text-lg font-semibold text-gray-900 mb-4">📈 Scholar Status Distribution</h3>
-            <canvas id="statusChart" height="200"></canvas>
+            <div class="flex justify-center">
+                <div style="max-width: 280px; max-height: 280px;">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
         </div>
 
         <!-- Scholarship Distribution Chart -->
         <div class="bg-white rounded-lg shadow-sm p-6">
             <h3 class="text-lg font-semibold text-gray-900 mb-4">💰 Scholarships by Type</h3>
-            <canvas id="scholarshipChart" height="200"></canvas>
+            <div style="max-height: 280px;">
+                <canvas id="scholarshipChart"></canvas>
+            </div>
         </div>
     </div>
 
@@ -150,14 +156,18 @@
     @if(count($stats['by_course'] ?? []) > 0)
         <div class="bg-white rounded-lg shadow-sm p-6 mb-8">
             <h3 class="text-lg font-semibold text-gray-900 mb-4">📚 Scholars by Course</h3>
-            <canvas id="courseChart" height="100"></canvas>
+            <div style="max-height: 250px;">
+                <canvas id="courseChart"></canvas>
+            </div>
         </div>
     @endif
 
-    @if(count($stats['by_region'] ?? []) > 0)
+    @if(count($stats['by_city'] ?? []) > 0)
         <div class="bg-white rounded-lg shadow-sm p-6 mb-8">
-            <h3 class="text-lg font-semibold text-gray-900 mb-4">🗺️ Scholars by Region</h3>
-            <canvas id="regionChart" height="100"></canvas>
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">🏙️ Scholars by City/Municipality</h3>
+            <div style="max-height: 250px;">
+                <canvas id="cityChart"></canvas>
+            </div>
         </div>
     @endif
 
@@ -181,11 +191,13 @@
             warning: '#f59e0b',
             info: '#3b82f6'
         };
-    </script>
-    <script>
+
         const statsData = {!! json_encode($stats) !!};
 
-        // Status Distribution Chart
+        // Calculate total for percentages
+        const totalScholars = statsData.active + statsData.graduated;
+
+        // Status Distribution Chart (Doughnut with Percentages)
         const statusCtx = document.getElementById('statusChart')?.getContext('2d');
         if (statusCtx) {
             new Chart(statusCtx, {
@@ -202,42 +214,90 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: true,
+                    cutout: '50%',
                     plugins: {
-                        legend: { position: 'bottom' }
+                        legend: { 
+                            position: 'bottom',
+                            labels: {
+                                padding: 15,
+                                usePointStyle: true,
+                                generateLabels: function(chart) {
+                                    const data = chart.data;
+                                    return data.labels.map((label, i) => {
+                                        const value = data.datasets[0].data[i];
+                                        const percentage = totalScholars > 0 ? ((value / totalScholars) * 100).toFixed(1) : 0;
+                                        return {
+                                            text: `${label}: ${value} (${percentage}%)`,
+                                            fillStyle: data.datasets[0].backgroundColor[i],
+                                            hidden: false,
+                                            index: i
+                                        };
+                                    });
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.raw;
+                                    const percentage = totalScholars > 0 ? ((value / totalScholars) * 100).toFixed(1) : 0;
+                                    return `${context.label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
                     }
                 }
             });
         }
 
-        // Scholarship Type Distribution Chart
+        // Scholarship Type Distribution Chart (Horizontal Bar with Percentages)
         const scholarshipCtx = document.getElementById('scholarshipChart')?.getContext('2d');
         if (scholarshipCtx && Object.keys(statsData.by_scholarship).length > 0) {
             const scholarshipData = Object.entries(statsData.by_scholarship);
+            const scholarshipTotal = scholarshipData.reduce((sum, [, count]) => sum + count, 0);
             const colors = [
-                '#d10000', '#009933', '#f59e0b', '#3b82f6', '#8b5cf6', '#ec4899'
+                '#d10000', '#009933', '#f59e0b', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'
             ];
             
             new Chart(scholarshipCtx, {
                 type: 'bar',
                 data: {
-                    labels: scholarshipData.map(([type]) => type),
+                    labels: scholarshipData.map(([type]) => type.length > 25 ? type.substring(0, 25) + '...' : type),
                     datasets: [{
-                        label: 'Number of Scholars',
+                        label: 'Scholars',
                         data: scholarshipData.map(([, count]) => count),
                         backgroundColor: colors.slice(0, scholarshipData.length),
-                        borderRadius: 5,
-                        borderSkipped: false
+                        borderRadius: 4,
+                        borderSkipped: false,
+                        barThickness: 20
                     }]
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: true,
+                    maintainAspectRatio: false,
                     indexAxis: 'y',
                     plugins: {
-                        legend: { display: false }
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.raw;
+                                    const percentage = scholarshipTotal > 0 ? ((value / scholarshipTotal) * 100).toFixed(1) : 0;
+                                    return `${value} scholars (${percentage}%)`;
+                                }
+                            }
+                        }
                     },
                     scales: {
-                        x: { beginAtZero: true, ticks: { stepSize: 1 } }
+                        x: { 
+                            beginAtZero: true, 
+                            ticks: { stepSize: 1 },
+                            grid: { display: false }
+                        },
+                        y: {
+                            ticks: { font: { size: 11 } },
+                            grid: { display: false }
+                        }
                     }
                 }
             });
@@ -247,57 +307,81 @@
         const courseCtx = document.getElementById('courseChart')?.getContext('2d');
         if (courseCtx && Object.keys(statsData.by_course).length > 0) {
             const courseData = Object.entries(statsData.by_course);
+            const courseTotal = courseData.reduce((sum, [, count]) => sum + count, 0);
             new Chart(courseCtx, {
                 type: 'bar',
                 data: {
-                    labels: courseData.map(([course]) => course.substring(0, 20)),
+                    labels: courseData.map(([course]) => course.length > 15 ? course.substring(0, 15) + '...' : course),
                     datasets: [{
-                        label: 'Number of Scholars',
+                        label: 'Scholars',
                         data: courseData.map(([, count]) => count),
                         backgroundColor: chartColors.success,
-                        borderRadius: 5,
-                        borderSkipped: false
+                        borderRadius: 4,
+                        borderSkipped: false,
+                        barThickness: 25
                     }]
                 },
                 options: {
                     indexAxis: 'x',
                     responsive: true,
-                    maintainAspectRatio: true,
+                    maintainAspectRatio: false,
                     plugins: {
-                        legend: { display: false }
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.raw;
+                                    const percentage = courseTotal > 0 ? ((value / courseTotal) * 100).toFixed(1) : 0;
+                                    return `${value} scholars (${percentage}%)`;
+                                }
+                            }
+                        }
                     },
                     scales: {
-                        y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                        y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { display: false } },
+                        x: { ticks: { font: { size: 10 } }, grid: { display: false } }
                     }
                 }
             });
         }
 
-        // Region Distribution Chart
-        const regionCtx = document.getElementById('regionChart')?.getContext('2d');
-        if (regionCtx && Object.keys(statsData.by_region).length > 0) {
-            const regionData = Object.entries(statsData.by_region);
-            new Chart(regionCtx, {
+        // City/Municipality Distribution Chart
+        const cityCtx = document.getElementById('cityChart')?.getContext('2d');
+        if (cityCtx && Object.keys(statsData.by_city || {}).length > 0) {
+            const cityData = Object.entries(statsData.by_city);
+            const cityTotal = cityData.reduce((sum, [, count]) => sum + count, 0);
+            new Chart(cityCtx, {
                 type: 'bar',
                 data: {
-                    labels: regionData.map(([region]) => region || 'Unknown'),
+                    labels: cityData.map(([city]) => city || 'Unknown'),
                     datasets: [{
-                        label: 'Number of Scholars',
-                        data: regionData.map(([, count]) => count),
+                        label: 'Scholars',
+                        data: cityData.map(([, count]) => count),
                         backgroundColor: chartColors.primary,
-                        borderRadius: 5,
-                        borderSkipped: false
+                        borderRadius: 4,
+                        borderSkipped: false,
+                        barThickness: 25
                     }]
                 },
                 options: {
                     indexAxis: 'x',
                     responsive: true,
-                    maintainAspectRatio: true,
+                    maintainAspectRatio: false,
                     plugins: {
-                        legend: { display: false }
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.raw;
+                                    const percentage = cityTotal > 0 ? ((value / cityTotal) * 100).toFixed(1) : 0;
+                                    return `${value} scholars (${percentage}%)`;
+                                }
+                            }
+                        }
                     },
                     scales: {
-                        y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                        y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { display: false } },
+                        x: { ticks: { font: { size: 10 } }, grid: { display: false } }
                     }
                 }
             });

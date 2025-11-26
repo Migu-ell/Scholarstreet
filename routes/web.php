@@ -44,9 +44,9 @@ Route::get('/debug/session', function () {
     ]);
 });
 
-// Student public login page (Google OAuth and Email OTP options)
+// Student public login page - redirect to main login (unified login page)
 Route::get('/student/login', function () {
-    return view('student.login');
+    return redirect()->route('login');
 })->name('student.login');
 
 // Redirect root to login if not authenticated, otherwise to dashboard
@@ -60,15 +60,24 @@ Route::get('/', function () {
 // Protected Admin Routes - using auth check in each route
 Route::middleware(['admin.auth'])->group(function () {
 
-// Scholar Management Routes
-Route::resource('scholars', ScholarController::class);
+// Scholar Management Routes - Custom routes BEFORE resource to avoid conflicts
+// Bulk routes first (more specific paths)
+Route::post('scholars/bulk/graduate', [ScholarController::class, 'bulkGraduate'])->name('scholars.bulk-graduate');
+Route::post('scholars/bulk/delete', [ScholarController::class, 'bulkDelete'])->name('scholars.bulk-delete');
+Route::post('scholars/bulk/retry-geocoding', [ScholarController::class, 'bulkRetryGeocoding'])->name('scholars.bulk-retry-geocoding');
+
+// Import routes
 Route::get('scholars/import/show', [ScholarController::class, 'showImport'])->name('scholars.import');
 Route::post('scholars/import/preview', [ScholarController::class, 'previewImport'])->name('scholars.import.preview');
 Route::post('scholars/import/confirm', [ScholarController::class, 'confirmImport'])->name('scholars.import.confirm');
 Route::get('scholars/import/template', [ScholarController::class, 'downloadTemplate'])->name('scholars.import.template');
+
+// Individual scholar actions
 Route::patch('scholars/{scholar}/graduate', [ScholarController::class, 'graduate'])->name('scholars.graduate');
-Route::post('scholars/bulk/graduate', [ScholarController::class, 'bulkGraduate'])->name('scholars.bulk-graduate');
-Route::post('scholars/bulk/delete', [ScholarController::class, 'bulkDelete'])->name('scholars.bulk-delete');
+Route::post('scholars/{scholar}/retry-geocoding', [ScholarController::class, 'retryGeocoding'])->name('scholars.retry-geocoding');
+
+// Resource routes last
+Route::resource('scholars', ScholarController::class);
 
 // Location Analytics Routes (Third API Integration)
 Route::get('/analytics/locations', [AnalyticsController::class, 'locations'])->name('analytics.locations');
@@ -95,6 +104,7 @@ Route::post('/account/password-change', [AccountSettingsController::class, 'requ
 Route::post('/account/phone-update', [AccountSettingsController::class, 'updatePhoneNumber'])->name('account.phone-update');
 Route::get('/account/verify-otp', [AccountSettingsController::class, 'showOtpVerification'])->name('account.verify-otp');
 Route::post('/account/verify-otp', [AccountSettingsController::class, 'verifyOtp'])->name('account.verify-otp.submit');
+Route::post('/account/resend-otp', [AccountSettingsController::class, 'resendOtp'])->name('account.resend-otp');
 
 // Simple dashboard route for testing
 Route::get('/dashboard', function () {

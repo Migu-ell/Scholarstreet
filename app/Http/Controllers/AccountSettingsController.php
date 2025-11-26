@@ -59,8 +59,10 @@ class AccountSettingsController extends Controller
         $message = "ScholarStreet Security Code: {$otp->code}. Valid for 5 minutes. Do not share this code.";
         SendOtpSMS::dispatch($admin->phone_number, $message);
 
-        Session::put('pending_username_change', $request->new_username);
-        Session::put('otp_purpose', 'username_change');
+        // Use request session to ensure data persists
+        $request->session()->put('pending_username_change', $request->new_username);
+        $request->session()->put('otp_purpose', 'username_change');
+        $request->session()->save();
 
         return redirect()->route('account.verify-otp')
             ->with('success', "OTP code is being sent to your phone. Please wait a moment and check your messages.");
@@ -94,8 +96,10 @@ class AccountSettingsController extends Controller
         $message = "ScholarStreet Security Code: {$otp->code}. Valid for 5 minutes. Do not share this code.";
         SendOtpSMS::dispatch($admin->phone_number, $message);
 
-        Session::put('pending_password_change', $request->new_password);
-        Session::put('otp_purpose', 'password_change');
+        // Use request session to ensure data persists
+        $request->session()->put('pending_password_change', $request->new_password);
+        $request->session()->put('otp_purpose', 'password_change');
+        $request->session()->save();
 
         return redirect()->route('account.verify-otp')
             ->with('success', "OTP code is being sent to your phone. Please wait a moment and check your messages.");
@@ -228,5 +232,44 @@ class AccountSettingsController extends Controller
 
         return redirect()->route('account.verify-otp')
             ->with('success', "OTP code is being sent to your current email ({$admin->email}). Please check your inbox.");
+    }
+
+    /**
+     * Resend OTP code
+     */
+    public function resendOtp(Request $request)
+    {
+        $purpose = Session::get('otp_purpose');
+        
+        if (!$purpose) {
+            return response()->json(['success' => false, 'message' => 'No pending verification found.']);
+        }
+
+        $admin = Auth::user();
+
+        try {
+            // Create new OTP (rate limiting is built into createForUser)
+            $otp = OtpCode::createForUser($admin->id, $purpose);
+
+            if ($purpose === 'email_change') {
+                // Send via email
+                $subject = "ScholarStreet - Email Change Verification";
+                $content = view('emails.otp', [
+                    'code' => $otp->code,
+                    'purpose' => 'email change',
+                    'name' => $admin->name
+                ])->render();
+                SendOtpEmail::dispatch($admin->email, $subject, $content);
+            } else {
+                // Send via SMS (username_change, password_change)
+                $message = "ScholarStreet Security Code: {$otp->code}. Valid for 5 minutes. Do not share this code.";
+                SendOtpSMS::dispatch($admin->phone_number, $message);
+            }
+
+            return response()->json(['success' => true, 'message' => 'OTP resent successfully.']);
+
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()]);
+        }
     }
 }

@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Scholar;
+use App\Models\User;
 use App\Services\GeocodingService;
 use App\Services\BulkImportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Hash;
 
 class ScholarController extends Controller
 {
@@ -22,28 +24,29 @@ class ScholarController extends Controller
         $query = Scholar::query();
 
         // Search functionality
-        if ($request->has('search') && !empty($request->search)) {
+        if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function($q) use ($search) {
                 $q->where('first_name', 'like', "%{$search}%")
                   ->orWhere('last_name', 'like', "%{$search}%")
+                  ->orWhere('middle_name', 'like', "%{$search}%")
                   ->orWhere('student_id', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%");
             });
         }
 
         // Filter by status
-        if ($request->has('status') && $request->status !== '') {
+        if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
 
         // Filter by scholarship type
-        if ($request->has('scholarship_type') && $request->scholarship_type !== '') {
+        if ($request->filled('scholarship_type')) {
             $query->where('scholarship_type', $request->scholarship_type);
         }
 
         // Filter by year level
-        if ($request->has('year_level') && $request->year_level !== '') {
+        if ($request->filled('year_level')) {
             $query->where('year_level', $request->year_level);
         }
 
@@ -87,7 +90,7 @@ class ScholarController extends Controller
         $scholarshipTypes = config('scholarships.types');
 
         $request->validate([
-            'student_id' => 'required|unique:scholars',
+            'student_id' => 'required|unique:scholars|regex:/^\d{2}-\d{5}$/',
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'middle_name' => 'nullable|string|max:255',
@@ -100,6 +103,8 @@ class ScholarController extends Controller
             'scholarship_amount' => 'required|numeric|min:0',
             'start_date' => 'required|date',
             'notes' => 'nullable|string'
+        ], [
+            'student_id.regex' => 'Student ID must be in format XX-XXXXX (e.g., 23-30094)'
         ]);
 
         $data = $request->all();
@@ -133,7 +138,19 @@ class ScholarController extends Controller
 
     $scholar = Scholar::create($data);
 
-        return redirect()->route('scholars.index')->with('success', 'Scholar added successfully! Location data has been automatically geocoded.');
+        // Auto-create User account for the scholar (email as username, student_id as password)
+        $existingUser = User::where('email', $data['email'])->first();
+        if (!$existingUser) {
+            User::create([
+                'name' => $data['email'], // Username is email
+                'email' => $data['email'],
+                'password' => Hash::make($data['student_id']), // Default password is student_id (e.g., 23-30094)
+                'user_type' => 'student',
+            ]);
+            Log::info('Auto-created user account for scholar', ['email' => $data['email'], 'student_id' => $data['student_id']]);
+        }
+
+        return redirect()->route('scholars.index')->with('success', 'Scholar added successfully! Location data has been automatically geocoded. A student account has been created with email as username and SR-code as default password.');
     }
 
     public function show(Scholar $scholar)
@@ -158,7 +175,7 @@ class ScholarController extends Controller
         $scholarshipTypes = config('scholarships.types');
 
         $request->validate([
-            'student_id' => 'required|unique:scholars,student_id,' . $scholar->id,
+            'student_id' => 'required|unique:scholars,student_id,' . $scholar->id . '|regex:/^\d{2}-\d{5}$/',
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'middle_name' => 'nullable|string|max:255',
@@ -172,6 +189,8 @@ class ScholarController extends Controller
             'start_date' => 'required|date',
             'status' => 'required|in:active,graduated,suspended,inactive',
             'notes' => 'nullable|string'
+        ], [
+            'student_id.regex' => 'Student ID must be in format XX-XXXXX (e.g., 23-30094)'
         ]);
 
         $data = $request->all();
@@ -322,5 +341,111 @@ class ScholarController extends Controller
         $count = Scholar::whereIn('id', $ids)->delete();
 
         return redirect()->route('scholars.index')->with('success', "Successfully deleted {$count} scholar(s)!");
+    }
+
+    /**
+     * Retry geocoding for a single scholar
+     */
+    public function retryGeocoding(Scholar $scholar)
+    {
+        if (empty($scholar->address)) {
+            return redirect()->route('scholars.show', $scholar)->with('error', 'No address provided for this scholar.');
+        }
+
+        $result = $this->tryGeocodeAddress($scholar->address);
+
+        if ($result['success']) {
+            $scholar->update([
+                'latitude' => $result['latitude'],
+                'longitude' => $result['longitude'],
+                'city' => $result['address_components']['city'] ?? null,
+                'province' => $result['address_components']['province'] ?? null,
+                'region' => $result['address_components']['region'] ?? null,
+            ]);
+
+            return redirect()->route('scholars.show', $scholar)->with('success', 'Location data updated successfully!');
+        }
+
+        return redirect()->route('scholars.show', $scholar)->with('error', 'Could not geocode address. Try updating the address to be more specific (e.g., include city and province).');
+    }
+
+    /**
+     * Retry geocoding for all scholars without location
+     */
+    public function bulkRetryGeocoding()
+    {
+        $scholars = Scholar::whereNull('latitude')
+            ->whereNull('longitude')
+            ->whereNotNull('address')
+            ->where('address', '!=', '')
+            ->get();
+
+        if ($scholars->isEmpty()) {
+            return redirect()->route('scholars.index')->with('info', 'All scholars already have location data.');
+        }
+
+        $success = 0;
+        $failed = 0;
+
+        foreach ($scholars as $scholar) {
+            $result = $this->tryGeocodeAddress($scholar->address);
+
+            if ($result['success']) {
+                $scholar->update([
+                    'latitude' => $result['latitude'],
+                    'longitude' => $result['longitude'],
+                    'city' => $result['address_components']['city'] ?? null,
+                    'province' => $result['address_components']['province'] ?? null,
+                    'region' => $result['address_components']['region'] ?? null,
+                ]);
+                $success++;
+            } else {
+                $failed++;
+            }
+
+            // Rate limit: OpenStreetMap requires max 1 request per second
+            usleep(1100000);
+        }
+
+        $message = "Geocoding complete! {$success} updated successfully.";
+        if ($failed > 0) {
+            $message .= " {$failed} failed (addresses may need to be more specific).";
+        }
+
+        return redirect()->route('scholars.index')->with('success', $message);
+    }
+
+    /**
+     * Helper: Try geocoding with fallback to simpler address
+     */
+    private function tryGeocodeAddress($address)
+    {
+        // Try full address first
+        $result = $this->geocodingService->geocodeAddress($address);
+
+        if ($result['success']) {
+            return $result;
+        }
+
+        // Try extracting just the city/province part (last parts of address)
+        $parts = array_map('trim', explode(',', $address));
+        
+        if (count($parts) >= 2) {
+            // Try last 2 parts (e.g., "Batangas City, Batangas")
+            $simpleAddress = implode(', ', array_slice($parts, -2));
+            $result = $this->geocodingService->geocodeAddress($simpleAddress);
+            
+            if ($result['success']) {
+                return $result;
+            }
+        }
+
+        // If still failed, try just the last part
+        if (count($parts) >= 1) {
+            $simpleAddress = end($parts);
+            $result = $this->geocodingService->geocodeAddress($simpleAddress);
+        }
+
+        return $result;
     }
 }

@@ -134,6 +134,26 @@
         .btn-otp:hover {
             background: #FEF2F2;
         }
+        .btn-google {
+            width: 100%;
+            padding: 0.75rem;
+            background: white;
+            border: 2px solid #4285F4;
+            color: #4285F4;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            margin-bottom: 0.75rem;
+        }
+        .btn-google:hover {
+            background: #EBF5FF;
+        }
         .alert {
             padding: 1rem;
             border-radius: 8px;
@@ -233,7 +253,7 @@
                     
                     <div class="form-group">
                         <label for="username" class="form-label">
-                            <i class="fas fa-user mr-2 text-red-600"></i>Username
+                            <i class="fas fa-user mr-2 text-red-600"></i>Email or Username
                         </label>
                         <input 
                             type="text" 
@@ -243,7 +263,7 @@
                             required 
                             autofocus
                             class="form-input"
-                            placeholder="Enter your username"
+                            placeholder="Enter your email or username"
                         >
                     </div>
 
@@ -273,9 +293,16 @@
 
                 <div class="divider">or</div>
 
+                <!-- Google Sign In for Students 
+                <a href="{{ route('auth.google') }}" class="btn-google">
+                    <i class="fab fa-google"></i>
+                    Sign in with Google
+                </a> -->
+
+                <!-- Login with OTP -->
                 <button id="openOtp" class="btn-otp">
                     <i class="fas fa-shield-alt"></i>
-                    Login with OTP
+                    Forgot Password?
                 </button>
 
                 <div style="margin-top: 1.5rem; text-align: center; font-size: 0.85rem; color: #9CA3AF;">
@@ -316,20 +343,20 @@
             }, 3000);
         });
 
-        // OTP modal
+        // OTP modal (Forgot Password)
         document.getElementById('openOtp').addEventListener('click', () => {
             const modal = document.createElement('div');
             modal.id = 'otpModal';
             modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:50;';
             modal.innerHTML = `
                 <div style="background:white;border-radius:12px;padding:2rem;width:100%;max-width:400px;box-shadow:0 20px 25px rgba(0,0,0,0.15);">
-                    <h3 style="font-size:1.25rem;font-weight:700;margin-bottom:0.5rem;">Login with OTP</h3>
-                    <p style="color:#6B7280;margin-bottom:1.5rem;font-size:0.9rem;">Enter your credentials to receive a one-time code</p>
+                    <h3 style="font-size:1.25rem;font-weight:700;margin-bottom:0.5rem;">Forgot Password?</h3>
+                    <p style="color:#6B7280;margin-bottom:1.5rem;font-size:0.9rem;">Enter your email or phone to receive a one-time login code</p>
                     <form method="POST" action="{{ route('login.request-otp') }}">
                         @csrf
                         <div style="margin-bottom:1rem;">
-                            <label style="display:block;font-size:0.9rem;font-weight:600;color:#374151;margin-bottom:0.5rem;">Username / Email / Phone</label>
-                            <input type="text" name="identifier" required placeholder="Enter your identifier" style="width:100%;padding:0.75rem 1rem;border:1px solid #E5E7EB;border-radius:8px;font-size:0.95rem;">
+                            <label style="display:block;font-size:0.9rem;font-weight:600;color:#374151;margin-bottom:0.5rem;">Email or Phone Number</label>
+                            <input type="text" name="identifier" required placeholder="Enter your email or phone" style="width:100%;padding:0.75rem 1rem;border:1px solid #E5E7EB;border-radius:8px;font-size:0.95rem;">
                         </div>
                         <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
                             <button type="button" onclick="document.getElementById('otpModal').remove()" style="padding:0.625rem 1rem;background:#E5E7EB;border:none;border-radius:8px;font-weight:600;cursor:pointer;">Cancel</button>

@@ -60,6 +60,17 @@
     <a href="{{ route('notifications.create') }}" class="btn-secondary">
         <i class="fas fa-envelope"></i>Send Notification
     </a>
+    @php
+        $scholarsWithoutLocation = \App\Models\Scholar::whereNull('latitude')->whereNull('longitude')->whereNotNull('address')->where('address', '!=', '')->count();
+    @endphp
+    @if($scholarsWithoutLocation > 0)
+        <form action="{{ route('scholars.bulk-retry-geocoding') }}" method="POST" style="display: inline;" onsubmit="return confirm('This will retry geocoding for {{ $scholarsWithoutLocation }} scholar(s) without location data. This may take a few seconds. Continue?')">
+            @csrf
+            <button type="submit" class="btn-secondary text-orange-600 border-orange-300 hover:bg-orange-50">
+                <i class="fas fa-map-marker-alt"></i>Fix {{ $scholarsWithoutLocation }} Location(s)
+            </button>
+        </form>
+    @endif
 </div>
 
 <!-- Search & Filter Panel -->
@@ -118,19 +129,19 @@
             <div>
                 <label class="text-sm font-semibold text-gray-700 mb-2 block">Sort By</label>
                 <select name="sort_by" onchange="this.form.submit()" class="filter-select w-full">
-                    <option value="created_at" {{ $sortBy === 'created_at' ? 'selected' : '' }}>Recently Added</option>
-                    <option value="full_name" {{ $sortBy === 'full_name' ? 'selected' : '' }}>Name</option>
-                    <option value="student_id" {{ $sortBy === 'student_id' ? 'selected' : '' }}>Student ID</option>
-                    <option value="scholarship_amount" {{ $sortBy === 'scholarship_amount' ? 'selected' : '' }}>Amount</option>
-                    <option value="start_date" {{ $sortBy === 'start_date' ? 'selected' : '' }}>Start Date</option>
+                    <option value="created_at" {{ $sortBy == 'created_at' ? 'selected' : '' }}>Date Added</option>
+                    <option value="full_name" {{ $sortBy == 'full_name' ? 'selected' : '' }}>Name</option>
+                    <option value="student_id" {{ $sortBy == 'student_id' ? 'selected' : '' }}>Student ID</option>
+                    <option value="scholarship_amount" {{ $sortBy == 'scholarship_amount' ? 'selected' : '' }}>Amount</option>
+                    <option value="start_date" {{ $sortBy == 'start_date' ? 'selected' : '' }}>Start Date</option>
                 </select>
             </div>
 
             <div>
                 <label class="text-sm font-semibold text-gray-700 mb-2 block">Order</label>
                 <select name="sort_dir" onchange="this.form.submit()" class="filter-select w-full">
-                    <option value="desc" {{ $sortDir === 'desc' ? 'selected' : '' }}>Newest First</option>
-                    <option value="asc" {{ $sortDir === 'asc' ? 'selected' : '' }}>Oldest First</option>
+                    <option value="desc" {{ $sortDir == 'desc' ? 'selected' : '' }}>Descending (Z-A, 9-0)</option>
+                    <option value="asc" {{ $sortDir == 'asc' ? 'selected' : '' }}>Ascending (A-Z, 0-9)</option>
                 </select>
             </div>
         </div>
@@ -201,98 +212,91 @@
     </form>
 
     <!-- Scholars Table -->
-    <div class="card-modern overflow-hidden mb-8" x-data="scholarsTable()" @mount="initializeTable()">
+    <div class="card-modern overflow-hidden mb-8">
         <table class="table-modern w-full">
             <thead>
                 <tr>
                     <th style="width: 40px;"><input type="checkbox" id="tableSelectAll" class="w-4 h-4" onchange="toggleSelectAll(this)"></th>
-                    <th class="cursor-pointer hover:bg-gray-100" @click="sort('full_name')">
+                    <th>
                         <span class="flex items-center gap-1">
                             Name
-                            <span x-show="sortField === 'full_name'" x-text="sortDirection === 'asc' ? '↑' : '↓'" class="text-red-600 font-bold"></span>
+                            @if($sortBy == 'full_name')<span class="text-red-600 font-bold">{{ $sortDir == 'asc' ? '↑' : '↓' }}</span>@endif
                         </span>
                     </th>
-                    <th class="cursor-pointer hover:bg-gray-100 hidden md:table-cell" @click="sort('student_id')">
+                    <th class="hidden md:table-cell">
                         <span class="flex items-center gap-1">
                             Student ID
-                            <span x-show="sortField === 'student_id'" x-text="sortDirection === 'asc' ? '↑' : '↓'" class="text-red-600 font-bold"></span>
+                            @if($sortBy == 'student_id')<span class="text-red-600 font-bold">{{ $sortDir == 'asc' ? '↑' : '↓' }}</span>@endif
                         </span>
                     </th>
                     <th class="hidden lg:table-cell">Course</th>
-                    <th class="cursor-pointer hover:bg-gray-100" @click="sort('scholarship_type')">
-                        <span class="flex items-center gap-1">
-                            Scholarship
-                            <span x-show="sortField === 'scholarship_type'" x-text="sortDirection === 'asc' ? '↑' : '↓'" class="text-red-600 font-bold"></span>
-                        </span>
-                    </th>
-                    <th class="cursor-pointer hover:bg-gray-100 hidden sm:table-cell" @click="sort('scholarship_amount')">
+                    <th>Scholarship</th>
+                    <th class="hidden sm:table-cell">
                         <span class="flex items-center gap-1">
                             Amount
-                            <span x-show="sortField === 'scholarship_amount'" x-text="sortDirection === 'asc' ? '↑' : '↓'" class="text-red-600 font-bold"></span>
+                            @if($sortBy == 'scholarship_amount')<span class="text-red-600 font-bold">{{ $sortDir == 'asc' ? '↑' : '↓' }}</span>@endif
                         </span>
                     </th>
-                    <th class="cursor-pointer hover:bg-gray-100" @click="sort('status')">
+                    <th>
                         <span class="flex items-center gap-1">
                             Status
-                            <span x-show="sortField === 'status'" x-text="sortDirection === 'asc' ? '↑' : '↓'" class="text-red-600 font-bold"></span>
+                            @if($sortBy == 'status')<span class="text-red-600 font-bold">{{ $sortDir == 'asc' ? '↑' : '↓' }}</span>@endif
                         </span>
                     </th>
                     <th style="text-align: center;">Actions</th>
                 </tr>
             </thead>
             <tbody>
-                <template x-for="scholar in sortedScholars" :key="scholar.id">
+                @foreach($scholars as $scholar)
                     <tr class="scholar-row hover:bg-gray-50 transition">
                         <td>
-                            <input type="checkbox" class="scholar-checkbox w-4 h-4 cursor-pointer" :value="scholar.id" onchange="updateBulkActions()">
+                            <input type="checkbox" class="scholar-checkbox w-4 h-4 cursor-pointer" value="{{ $scholar->id }}" onchange="updateBulkActions()">
                         </td>
                         <td>
-                            <div class="font-semibold text-gray-900" x-text="scholar.full_name"></div>
-                            <div class="text-xs text-gray-500 md:hidden" x-text="scholar.email"></div>
+                            <div class="font-semibold text-gray-900">{{ $scholar->full_name }}</div>
+                            <div class="text-xs text-gray-500 md:hidden">{{ $scholar->email }}</div>
                         </td>
-                        <td class="hidden md:table-cell text-sm" x-text="scholar.student_id"></td>
-                        <td class="hidden lg:table-cell text-sm" x-text="scholar.course"></td>
-                        <td class="text-sm" x-text="scholar.scholarship_type || '—'"></td>
+                        <td class="hidden md:table-cell text-sm">{{ $scholar->student_id }}</td>
+                        <td class="hidden lg:table-cell text-sm">{{ $scholar->course }}</td>
+                        <td class="text-sm">{{ $scholar->scholarship_type ?? '—' }}</td>
                         <td class="font-semibold text-gray-900 hidden sm:table-cell text-sm">
-                            <span>₱</span><span x-text="formatCurrency(scholar.scholarship_amount)"></span>
+                            ₱{{ number_format($scholar->scholarship_amount, 2) }}
                         </td>
                         <td class="text-sm">
-                            <span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold"
-                                :class="{
-                                    'badge-success': scholar.status === 'active',
-                                    'badge-info': scholar.status === 'graduated',
-                                    'badge-warning': scholar.status === 'suspended',
-                                    'badge-danger': scholar.status !== 'active' && scholar.status !== 'graduated' && scholar.status !== 'suspended'
-                                }">
-                                <i class="fas text-xs"
-                                   :class="{
-                                       'fa-check-circle': scholar.status === 'active',
-                                       'fa-graduation-cap': scholar.status === 'graduated',
-                                       'fa-pause-circle': scholar.status === 'suspended',
-                                       'fa-times-circle': scholar.status !== 'active' && scholar.status !== 'graduated' && scholar.status !== 'suspended'
-                                   }"></i>
-                                <span x-text="capitalizeStatus(scholar.status)"></span>
+                            <span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold
+                                @if($scholar->status == 'active') badge-success
+                                @elseif($scholar->status == 'graduated') badge-info
+                                @elseif($scholar->status == 'suspended') badge-warning
+                                @else badge-danger @endif">
+                                <i class="fas text-xs
+                                    @if($scholar->status == 'active') fa-check-circle
+                                    @elseif($scholar->status == 'graduated') fa-graduation-cap
+                                    @elseif($scholar->status == 'suspended') fa-pause-circle
+                                    @else fa-times-circle @endif"></i>
+                                {{ ucfirst($scholar->status) }}
                             </span>
                         </td>
                         <td style="text-align: center;">
-                            <a :href="'/scholars/' + scholar.id" class="text-blue-600 hover:text-blue-800 font-semibold text-sm" title="View">
+                            <a href="{{ route('scholars.show', $scholar) }}" class="text-blue-600 hover:text-blue-800 font-semibold text-sm" title="View">
                                 <i class="fas fa-eye"></i>
                             </a>
-                            <a :href="'/scholars/' + scholar.id + '/edit'" class="text-yellow-600 hover:text-yellow-800 font-semibold text-sm ml-2" title="Edit">
+                            <a href="{{ route('scholars.edit', $scholar) }}" class="text-yellow-600 hover:text-yellow-800 font-semibold text-sm ml-2" title="Edit">
                                 <i class="fas fa-edit"></i>
                             </a>
                         </td>
                     </tr>
-                </template>
+                @endforeach
             </tbody>
         </table>
         
+        @if($scholars->count() == 0)
         <!-- Empty State -->
-        <div x-show="sortedScholars.length === 0" class="p-12 text-center">
+        <div class="p-12 text-center">
             <div class="text-6xl mb-4">📚</div>
             <h3 class="heading-secondary mb-2">No Scholars Found</h3>
             <p class="text-muted">No scholars match your current filters.</p>
         </div>
+        @endif
     </div>
 
     <!-- Pagination -->
@@ -312,58 +316,6 @@
 @endif
 
 <script>
-    function scholarsTable() {
-        return {
-            scholars: @json($scholars->items() ?? []),
-            sortField: 'full_name',
-            sortDirection: 'asc',
-            get sortedScholars() {
-                return [...this.scholars].sort((a, b) => {
-                    let aVal = a[this.sortField];
-                    let bVal = b[this.sortField];
-
-                    // Handle numeric fields
-                    if (typeof aVal === 'number' && typeof bVal === 'number') {
-                        return this.sortDirection === 'asc' ? aVal - bVal : bVal - aVal;
-                    }
-
-                    // Handle string fields
-                    if (typeof aVal === 'string' && typeof bVal === 'string') {
-                        aVal = aVal.toLowerCase();
-                        bVal = bVal.toLowerCase();
-                        if (aVal < bVal) return this.sortDirection === 'asc' ? -1 : 1;
-                        if (aVal > bVal) return this.sortDirection === 'asc' ? 1 : -1;
-                    }
-                    return 0;
-                });
-            },
-
-            initializeTable() {
-                // Table initialized
-            },
-
-            sort(field) {
-                if (this.sortField === field) {
-                    this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
-                } else {
-                    this.sortField = field;
-                    this.sortDirection = 'asc';
-                }
-            },
-
-            formatCurrency(amount) {
-                return parseFloat(amount).toLocaleString('en-US', { 
-                    minimumFractionDigits: 2, 
-                    maximumFractionDigits: 2 
-                });
-            },
-
-            capitalizeStatus(status) {
-                return status.charAt(0).toUpperCase() + status.slice(1);
-            }
-        };
-    }
-
     function toggleSelectAll(checkbox) {
         const checkboxes = document.querySelectorAll('.scholar-checkbox');
         checkboxes.forEach(cb => cb.checked = checkbox.checked);

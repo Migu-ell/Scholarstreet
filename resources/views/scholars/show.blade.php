@@ -35,6 +35,14 @@
     <a href="{{ route('notifications.create') }}" class="btn-secondary">
         <i class="fas fa-envelope"></i>Send Notification
     </a>
+    @if(!$scholar->latitude || !$scholar->longitude)
+        <form action="{{ route('scholars.retry-geocoding', $scholar) }}" method="POST" style="display: inline;">
+            @csrf
+            <button type="submit" class="btn-secondary" title="This scholar has no location data. Click to retry geocoding their address.">
+                <i class="fas fa-map-marker-alt"></i>Fix Location
+            </button>
+        </form>
+    @endif
     @if($scholar->status == 'active')
         <form action="{{ route('scholars.graduate', $scholar) }}" method="POST" onsubmit="return confirm('Mark this scholar as graduated?')" style="display: inline;">
             @csrf
@@ -56,31 +64,33 @@
 <!-- Information Grid -->
 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
     <!-- Personal Information -->
-    <div class="card-modern">
+    <div class="card-modern p-6">
         <div class="flex items-center gap-2 mb-4 pb-4 border-b border-gray-200">
             <i class="fas fa-id-card text-red-600 text-lg"></i>
             <h3 class="text-lg font-semibold">Personal Information</h3>
         </div>
-        <div class="space-y-4">
+        <div class="space-y-5">
             <div>
-                <span class="text-sm text-gray-600 font-medium">Full Name</span>
+                <span class="text-sm text-gray-600 font-medium block mb-1">Full Name</span>
                 <p class="font-semibold text-gray-900">{{ $scholar->full_name }}</p>
             </div>
             <div>
-                <span class="text-sm text-gray-600 font-medium">Student ID</span>
+                <span class="text-sm text-gray-600 font-medium block mb-1">Student ID</span>
                 <p class="font-mono text-gray-900">{{ $scholar->student_id }}</p>
             </div>
             <div>
-                <span class="text-sm text-gray-600 font-medium">Email Address</span>
-                <p class="text-blue-600 break-all">{{ $scholar->email }}</p>
+                <span class="text-sm text-gray-600 font-medium block mb-1">Email Address</span>
+                <p class="text-blue-600 break-all">
+                    <a href="mailto:{{ $scholar->email }}">{{ $scholar->email }}</a>
+                </p>
             </div>
             <div>
-                <span class="text-sm text-gray-600 font-medium">Phone Number</span>
+                <span class="text-sm text-gray-600 font-medium block mb-1">Phone Number</span>
                 <p class="text-gray-900">{{ $scholar->contact_number ?? 'N/A' }}</p>
             </div>
             @if($scholar->address)
                 <div>
-                    <span class="text-sm text-gray-600 font-medium">Address</span>
+                    <span class="text-sm text-gray-600 font-medium block mb-1">Address</span>
                     <p class="text-gray-900">{{ $scholar->address }}</p>
                 </div>
             @endif
@@ -88,29 +98,29 @@
     </div>
 
     <!-- Academic Information -->
-    <div class="card-modern">
+    <div class="card-modern p-6">
         <div class="flex items-center gap-2 mb-4 pb-4 border-b border-gray-200">
             <i class="fas fa-book text-red-600 text-lg"></i>
             <h3 class="text-lg font-semibold">Academic Information</h3>
         </div>
-        <div class="space-y-4">
+        <div class="space-y-5">
             <div>
-                <span class="text-sm text-gray-600 font-medium">Course/Program</span>
+                <span class="text-sm text-gray-600 font-medium block mb-1">Course/Program</span>
                 <p class="font-semibold text-gray-900">{{ $scholar->course }}</p>
             </div>
             <div>
-                <span class="text-sm text-gray-600 font-medium">Year Level</span>
+                <span class="text-sm text-gray-600 font-medium block mb-1">Year Level</span>
                 <p class="font-semibold text-gray-900">
                     {{ $scholar->year_level }}{{ $scholar->year_level == 1 ? 'st' : ($scholar->year_level == 2 ? 'nd' : ($scholar->year_level == 3 ? 'rd' : 'th')) }} Year
                 </p>
             </div>
             <div>
-                <span class="text-sm text-gray-600 font-medium">Scholarship Start Date</span>
+                <span class="text-sm text-gray-600 font-medium block mb-1">Scholarship Start Date</span>
                 <p class="text-gray-900">{{ $scholar->start_date->format('F j, Y') }}</p>
             </div>
             @if($scholar->end_date)
                 <div>
-                    <span class="text-sm text-gray-600 font-medium">End Date</span>
+                    <span class="text-sm text-gray-600 font-medium block mb-1">End Date</span>
                     <p class="text-gray-900">{{ $scholar->end_date->format('F j, Y') }}</p>
                 </div>
             @endif
@@ -119,7 +129,7 @@
 </div>
 
 <!-- Scholarship Information -->
-<div class="card-modern mb-6">
+<div class="card-modern p-6 mb-6">
     <div class="flex items-center gap-2 mb-4 pb-4 border-b border-gray-200">
         <i class="fas fa-medal text-red-600 text-lg"></i>
         <h3 class="text-lg font-semibold">Scholarship Information</h3>
@@ -142,7 +152,7 @@
 
 <!-- Notes -->
 @if($scholar->notes)
-    <div class="card-modern mb-6">
+    <div class="card-modern p-6 mb-6">
         <div class="flex items-center gap-2 mb-4 pb-4 border-b border-gray-200">
             <i class="fas fa-sticky-note text-red-600 text-lg"></i>
             <h3 class="text-lg font-semibold">Additional Notes</h3>
@@ -153,7 +163,7 @@
 
 <!-- Notifications History -->
 @if($notifications->count() > 0)
-    <div class="card-modern">
+    <div class="card-modern p-6">
         <div class="flex items-center gap-2 mb-4 pb-4 border-b border-gray-200">
             <i class="fas fa-envelope text-red-600 text-lg"></i>
             <h3 class="text-lg font-semibold">Recent Notifications</h3>
@@ -179,7 +189,7 @@
         </div>
     </div>
 @else
-    <div class="card-modern bg-blue-50 border border-blue-200">
+    <div class="card-modern p-6 bg-blue-50 border border-blue-200">
         <div class="flex items-center gap-2 mb-2">
             <i class="fas fa-info-circle text-blue-600"></i>
             <h3 class="text-lg font-semibold text-blue-900">No Notifications</h3>

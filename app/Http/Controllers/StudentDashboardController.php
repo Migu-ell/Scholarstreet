@@ -2,56 +2,63 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Scholar;
 use App\Models\ScholarshipClaim;
-use App\Models\ScholarshipType;
+use App\Models\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Collection;
 
 class StudentDashboardController extends Controller
 {
     /**
-     * Show the student dashboard with scholarships and claims.
+     * Show the student dashboard with scholar info and notifications.
      */
     public function index()
     {
-        $student = Auth::user();
+        $user = Auth::user();
         
+        // Find the scholar record by email
+        $scholar = Scholar::where('email', $user->email)->first();
+        
+        if (!$scholar) {
+            // If no scholar record found, show a message
+            return view('student.dashboard.index', [
+                'user' => $user,
+                'scholar' => null,
+                'notifications' => collect([]),
+                'claims' => collect([]),
+                'currentYear' => now()->year,
+                'currentSemester' => now()->month <= 6 ? 1 : 2,
+            ]);
+        }
+
         // Get current year and semester
         $currentYear = now()->year;
         $currentSemester = now()->month <= 6 ? 1 : 2;
 
-        // Get all scholarships available to this student
-        // (In a real system, there would be a many-to-many relationship)
-        $scholarships = ScholarshipType::all();
+        // Get notifications for this scholar (where they are in recipients JSON)
+        $notifications = Notification::where('status', 'sent')
+            ->whereJsonContains('recipients', $scholar->id)
+            ->orderBy('sent_at', 'desc')
+            ->take(10)
+            ->get();
 
-        // Get or create claim records for current semester/year
-        $claims = [];
-        foreach ($scholarships as $scholarship) {
-            $claim = ScholarshipClaim::where('student_id', $student->id)
-                ->where('scholarship_id', $scholarship->id)
-                ->where('semester', $currentSemester)
-                ->where('year', $currentYear)
-                ->first();
-
-            if (!$claim) {
-                $claim = ScholarshipClaim::create([
-                    'student_id' => $student->id,
-                    'scholarship_id' => $scholarship->id,
-                    'claim_status' => 'pending',
-                    'semester' => $currentSemester,
-                    'year' => $currentYear,
-                ]);
-            }
-
-            $claims[] = $claim->load('scholarship');
+        // Get scholarship claims for this student (if claims table is being used)
+        $claims = collect([]);
+        try {
+            $claims = ScholarshipClaim::where('student_id', $user->id)
+                ->orderBy('year', 'desc')
+                ->orderBy('semester', 'desc')
+                ->get();
+        } catch (\Exception $e) {
+            // Claims table might not have the right structure yet
+            $claims = collect([]);
         }
 
-        // Convert to collection for blade compatibility
-        $claims = collect($claims);
-
         return view('student.dashboard.index', [
-            'student' => $student,
+            'user' => $user,
+            'scholar' => $scholar,
+            'notifications' => $notifications,
             'claims' => $claims,
             'currentYear' => $currentYear,
             'currentSemester' => $currentSemester,
@@ -59,105 +66,52 @@ class StudentDashboardController extends Controller
     }
 
     /**
-     * Show analytics page or return JSON data for AJAX filtering.
+     * Show analytics page for student.
      */
     public function analytics(Request $request)
     {
-        $student = Auth::user();
+        $user = Auth::user();
+        $scholar = Scholar::where('email', $user->email)->first();
 
-        // Check if it's an AJAX request (returns JSON)
-        if ($request->wantsJson()) {
-            return $this->getAnalyticsData($request, $student);
+        if (!$scholar) {
+            return view('student.dashboard.analytics', [
+                'user' => $user,
+                'scholar' => null,
+                'claims' => collect([]),
+                'totalAmount' => 0,
+                'claimedCount' => 0,
+                'pendingCount' => 0,
+            ]);
         }
 
-        // Return the analytics view
         $year = $request->query('year', now()->year);
-        $semester = $request->query('semester', null);
-        $type = $request->query('type', null);
 
-        $query = ScholarshipClaim::forStudent($student->id)->byYear($year);
+        // Get claims for this year
+        $claims = collect([]);
+        $totalAmount = 0;
+        $claimedCount = 0;
+        $pendingCount = 0;
 
-        if ($semester) {
-            $query->bySemester($semester);
+        try {
+            $claims = ScholarshipClaim::where('student_id', $user->id)
+                ->where('year', $year)
+                ->get();
+            
+            $totalAmount = $claims->sum('amount_received');
+            $claimedCount = $claims->where('claim_status', 'claimed')->count();
+            $pendingCount = $claims->where('claim_status', 'pending')->count();
+        } catch (\Exception $e) {
+            // Claims table might not be set up properly
         }
-
-        // Filter by scholarship type if provided
-        if ($type) {
-            $scholarshipType = ScholarshipType::where('name', $type)->first();
-            if ($scholarshipType) {
-                $query->where('scholarship_id', $scholarshipType->id);
-            }
-        }
-
-        $claims = $query->with('scholarship')->get();
-
-        // Group by semester
-        $bySemester = $this->groupBySemester($claims);
-
-        // Group by category (scholarship type)
-        $byCategory = $this->groupByCategory($claims);
-
-        // Calculate totals
-        $totalAmount = $claims->sum('amount_received');
-        $claimedCount = $claims->where('claim_status', 'claimed')->count();
-        $pendingCount = $claims->where('claim_status', 'pending')->count();
-        $notClaimedCount = $claims->where('claim_status', 'not_claimed')->count();
 
         return view('student.dashboard.analytics', [
-            'student' => $student,
-            'bySemester' => $bySemester,
-            'byCategory' => $byCategory,
+            'user' => $user,
+            'scholar' => $scholar,
+            'claims' => $claims,
             'totalAmount' => $totalAmount,
             'claimedCount' => $claimedCount,
             'pendingCount' => $pendingCount,
-            'notClaimedCount' => $notClaimedCount,
             'year' => $year,
-            'semester' => $semester,
-        ]);
-    }
-
-    /**
-     * Get analytics data as JSON for AJAX requests.
-     */
-    private function getAnalyticsData(Request $request, $student)
-    {
-        $year = $request->query('year', now()->year);
-        $semester = $request->query('semester', null);
-        $type = $request->query('type', null);
-
-        $query = ScholarshipClaim::forStudent($student->id)->byYear($year);
-
-        if ($semester) {
-            $query->bySemester($semester);
-        }
-
-        // Filter by scholarship type if provided
-        if ($type) {
-            $scholarshipType = ScholarshipType::where('name', $type)->first();
-            if ($scholarshipType) {
-                $query->where('scholarship_id', $scholarshipType->id);
-            }
-        }
-
-        $claims = $query->with('scholarship')->get();
-
-        // Group by semester
-        $bySemester = $this->groupBySemester($claims);
-
-        // Group by category (scholarship type)
-        $byCategory = $this->groupByCategory($claims);
-
-        // Calculate counts
-        $claimedCount = $claims->where('claim_status', 'claimed')->count();
-        $pendingCount = $claims->where('claim_status', 'pending')->count();
-        $notClaimedCount = $claims->where('claim_status', 'not_claimed')->count();
-
-        return response()->json([
-            'bySemester' => $bySemester,
-            'byCategory' => $byCategory,
-            'claimedCount' => $claimedCount,
-            'pendingCount' => $pendingCount,
-            'notClaimedCount' => $notClaimedCount,
         ]);
     }
 
@@ -188,64 +142,22 @@ class StudentDashboardController extends Controller
     }
 
     /**
-     * Group claims by semester.
-     */
-    private function groupBySemester(Collection $claims): array
-    {
-        $grouped = [];
-
-        foreach ($claims as $claim) {
-            $key = "Semester {$claim->semester}, {$claim->year}";
-            if (!isset($grouped[$key])) {
-                $grouped[$key] = [
-                    'semester' => $claim->semester,
-                    'year' => $claim->year,
-                    'total' => 0,
-                    'count' => 0,
-                ];
-            }
-            $grouped[$key]['total'] += $claim->amount_received ?? 0;
-            $grouped[$key]['count']++;
-        }
-
-        return $grouped;
-    }
-
-    /**
-     * Group claims by scholarship category.
-     */
-    private function groupByCategory(Collection $claims): array
-    {
-        $grouped = [];
-
-        foreach ($claims as $claim) {
-            $category = $claim->scholarship->name ?? 'Unknown';
-            if (!isset($grouped[$category])) {
-                $grouped[$category] = [
-                    'name' => $category,
-                    'total' => 0,
-                    'count' => 0,
-                ];
-            }
-            $grouped[$category]['total'] += $claim->amount_received ?? 0;
-            $grouped[$category]['count']++;
-        }
-
-        return $grouped;
-    }
-
-    /**
      * Get available years for filtering.
      */
     public function getYears()
     {
-        $student = Auth::user();
-        $years = ScholarshipClaim::forStudent($student->id)
-            ->distinct()
-            ->pluck('year')
-            ->sort()
-            ->reverse()
-            ->values();
+        $user = Auth::user();
+        
+        try {
+            $years = ScholarshipClaim::where('student_id', $user->id)
+                ->distinct()
+                ->pluck('year')
+                ->sort()
+                ->reverse()
+                ->values();
+        } catch (\Exception $e) {
+            $years = collect([now()->year]);
+        }
 
         return response()->json(['years' => $years]);
     }

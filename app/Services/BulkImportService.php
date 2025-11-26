@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\Scholar;
+use App\Models\User;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Hash;
 use Exception;
 
 class BulkImportService
@@ -176,7 +178,7 @@ class BulkImportService
         $row = array_filter($row, function($key) { return $key !== null; }, ARRAY_FILTER_USE_KEY);
 
         $rules = [
-            'student_id' => 'required|string|max:255',
+            'student_id' => 'required|string|max:255|regex:/^\\d{2}-\\d{5}$/',
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'middle_name' => 'nullable|string|max:255',
@@ -248,6 +250,19 @@ class BulkImportService
 
                 // Create scholar
                 $scholar = Scholar::create($scholarData);
+
+                // Auto-create User account for the scholar (email as username, student_id as password)
+                $existingUser = User::where('email', $scholarData['email'])->first();
+                if (!$existingUser) {
+                    User::create([
+                        'name' => $scholarData['email'], // Username is email
+                        'email' => $scholarData['email'],
+                        'password' => Hash::make($scholarData['student_id']), // Default password is student_id (e.g., 23-30094)
+                        'user_type' => 'student',
+                    ]);
+                    Log::info('Auto-created user account for scholar', ['email' => $scholarData['email'], 'student_id' => $scholarData['student_id']]);
+                }
+
                 $imported[] = $scholar->id;
             } catch (Exception $e) {
                 Log::error("Failed to import scholar at index $index: " . $e->getMessage());
@@ -289,7 +304,7 @@ class BulkImportService
 
         $sample = [
             [
-                '2021-00001',
+                '21-00001',
                 'Juan',
                 'Dela Cruz',
                 'Santos',
@@ -304,7 +319,7 @@ class BulkImportService
                 'Honor student'
             ],
             [
-                '2021-00002',
+                '21-00002',
                 'Maria',
                 'Garcia',
                 'Lopez',

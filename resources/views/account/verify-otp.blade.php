@@ -1,153 +1,214 @@
-@extends('layouts.standalone')
+@extends('layouts.otp')
 
 @section('title', 'OTP Verification')
 
 @section('content')
-    <style>
-        /* OTP page specific overrides */
-        .otp-card{max-width:420px;margin:0 auto}
-        .otp-card .card{padding:28px;border-radius:12px}
-        .otp-input{width:55px;height:55px;border-radius:10px;border:1px solid #e0e0e0;font-size:20px;text-align:center}
-        .otp-input:focus{outline:none;box-shadow:0 0 0 6px rgba(198,40,40,0.06);border-color:#C62828}
-        .otp-success{animation:fadeInScale .35s ease both}
-        @keyframes fadeInScale{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
-        .otp-verify-btn{border-radius:10px;padding:10px 16px}
-    </style>
-
-    <div class="otp-card">
-        <div class="card text-center">
-            @if(session('success'))
-                <div class="success-state otp-success">
-                    <div style="width:72px;height:72px;border-radius:36px;background:#ECFDF5;display:flex;align-items:center;justify-content:center">
-                        <i class="fas fa-check" style="color:var(--color-success);font-size:28px"></i>
-                    </div>
-                    <div class="heading-secondary">Verification Successful</div>
-                    <div class="small-muted">Redirecting you back shortly…</div>
-                </div>
-                <script>
-                    setTimeout(function(){ window.location.href = "{{ route('account.settings') }}"; }, 1500);
-                </script>
-            @else
-                <div>
-                    <h2 class="heading-secondary">OTP Verification</h2>
-                    <p class="small-muted">Enter the 6-digit code sent to your email/phone.</p>
-                </div>
-
-                @if($errors->any())
-                    <div class="card card-padding-md" style="margin-top:12px;border-left:4px solid var(--color-danger);">
-                        <div style="color:var(--color-danger)">
-                            @foreach($errors->all() as $error)
-                                <div>{{ $error }}</div>
-                            @endforeach
-                        </div>
-                    </div>
-                @endif
-
-                <form method="POST" action="{{ route('account.verify-otp.submit') }}" id="otpForm" class="mt-6" onsubmit="prepareOtp(event)">
-                    @csrf
-                    <div class="flex justify-center gap-3 mb-4">
-                        @for($i=0;$i<6;$i++)
-                            <input inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-input" id="otp_{{ $i }}" data-index="{{ $i }}">
-                        @endfor
-                    </div>
-
-                    <input type="hidden" name="otp_code" id="otp_code_hidden">
-
-                    <div class="small-muted mb-3" id="timerText">Resend code in <span id="timer">30</span>s</div>
-
-                    <div class="btn-right mb-2">
-                        <button class="btn btn-primary otp-verify-btn" type="submit">Verify</button>
-                    </div>
-
-                    <div class="small-muted">This code expires in 5 minutes.</div>
-                </form>
-
-                <div class="mt-4">
-                    <a href="{{ route('account.settings') }}" class="small-muted">← Cancel and return to settings</a>
-                </div>
-
-                <script>
-                    // OTP inputs behavior
-                    (function(){
-                        const inputs = Array.from(document.querySelectorAll('.otp-input'));
-                        inputs.forEach((input, idx) => {
-                            input.addEventListener('input', function(e){
-                                this.value = this.value.replace(/[^0-9]/g, '');
-                                if(this.value.length === 1 && idx < inputs.length - 1){
-                                    inputs[idx+1].focus();
-                                }
-                                updateHidden();
-                            });
-                            input.addEventListener('keydown', function(e){
-                                if(e.key === 'Backspace' && !this.value && idx > 0){
-                                    inputs[idx-1].focus();
-                                }
-                            });
-                        });
-
-                        function updateHidden(){
-                            const code = inputs.map(i => i.value || '').join('');
-                            document.getElementById('otp_code_hidden').value = code;
-                        }
-
-                        window.prepareOtp = function(e){
-                            updateHidden();
-                            const code = document.getElementById('otp_code_hidden').value;
-                            if(code.length !== 6){
-                                e.preventDefault();
-                                inputs.find(i=>!i.value).focus();
-                                return false;
-                            }
-                        };
-
-                        // Autofocus first input
-                        inputs[0].focus();
-                    })();
-
-                    // Countdown timer for resend
-                    (function(){
-                        let seconds = 30;
-                        const timerEl = document.getElementById('timer');
-                        const timerText = document.getElementById('timerText');
-                        const interval = setInterval(()=>{
-                            seconds--;
-                            if(seconds <= 0){
-                                clearInterval(interval);
-                                timerText.innerHTML = '<a href="#" id="resendLink" style="color:var(--color-primary);font-weight:600">Resend Code</a>';
-                                const link = document.getElementById('resendLink');
-                                link.addEventListener('click', function(ev){
-                                    ev.preventDefault();
-                                    resendOtp(link);
-                                });
-                            } else {
-                                timerEl.textContent = seconds;
-                            }
-                        },1000);
-
-                        function resendOtp(link){
-                            link.textContent = 'Sending...';
-                            fetch("{{ route('account.resend-otp') }}", {
-                                method: 'POST',
-                                headers: {
-                                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                                    'Accept': 'application/json',
-                                    'Content-Type': 'application/json'
-                                },
-                                body: JSON.stringify({})
-                            }).then(r=>r.json()).then(data=>{
-                                if(data.success){
-                                    link.textContent = 'Sent — check your device';
-                                    setTimeout(()=>{ location.reload(); }, 1200);
-                                } else {
-                                    link.textContent = 'Resend Code';
-                                }
-                            }).catch(()=>{ link.textContent = 'Resend Code'; });
-                        }
-                    })();
-                </script>
-            @endif
+<div class="otp-card">
+    @if(session('verification_success'))
+        <div class="success-icon">
+            <i class="fas fa-check"></i>
         </div>
-    </div>
+        <h1 class="otp-title">Verification Successful</h1>
+        <p class="otp-subtitle">Redirecting you back shortly…</p>
+        <script>
+            setTimeout(function(){ window.location.href = "{{ route('account.settings') }}"; }, 1500);
+        </script>
+    @else
+        <div class="otp-logo">
+            <i class="fas fa-lock"></i>
+        </div>
+        
+        <h1 class="otp-title">Security Verification</h1>
+        <p class="otp-subtitle">
+            Enter the 6-digit code sent to your 
+            @if($purpose === 'email_change')
+                email
+            @else
+                phone
+            @endif
+            to verify this action.
+        </p>
 
+        @if(session('success'))
+            <div class="alert alert-success" style="margin-bottom: 20px;">
+                <i class="fas fa-check-circle"></i>
+                <span>{{ session('success') }}</span>
+            </div>
+        @endif
+
+        @if($errors->any())
+            <div class="alert alert-error">
+                <i class="fas fa-exclamation-circle"></i>
+                <div>
+                    @foreach($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
+        <form method="POST" action="{{ route('account.verify-otp.submit') }}" id="otpForm">
+            @csrf
+            
+            <div class="otp-inputs">
+                @for($i = 0; $i < 6; $i++)
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" 
+                           class="otp-input" id="otp_{{ $i }}" data-index="{{ $i }}" autocomplete="off">
+                @endfor
+            </div>
+            
+            <input type="hidden" name="otp_code" id="otp_code_hidden">
+
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-check"></i> Verify
+            </button>
+            
+            <div class="timer-text">
+                Code expires in <span id="expiryTimer">5:00</span>
+            </div>
+            
+            <div class="timer-text" id="resendText" style="margin-top: 8px; font-size: 0.85rem;">
+                Resend code in <span id="resendTimer">60</span>s
+            </div>
+        </form>
+        
+        <a href="{{ route('account.settings') }}" class="back-link">
+            <i class="fas fa-arrow-left"></i> Cancel and return to settings
+        </a>
+    @endif
+</div>
 @endsection
 
+@section('scripts')
+@if(!session('verification_success'))
+<script>
+(function(){
+    const inputs = Array.from(document.querySelectorAll('.otp-input'));
+    const hiddenInput = document.getElementById('otp_code_hidden');
+    
+    // Focus first input
+    inputs[0].focus();
+    
+    function updateHidden() {
+        const code = inputs.map(i => i.value || '').join('');
+        hiddenInput.value = code;
+        return code;
+    }
+    
+    inputs.forEach((input, idx) => {
+        input.addEventListener('input', function(e) {
+            this.value = this.value.replace(/[^0-9]/g, '');
+            
+            if (this.value) {
+                this.classList.add('filled');
+            } else {
+                this.classList.remove('filled');
+            }
+            
+            if (this.value.length === 1 && idx < inputs.length - 1) {
+                inputs[idx + 1].focus();
+            }
+            
+            const code = updateHidden();
+            if (code.length === 6) {
+                setTimeout(() => document.getElementById('otpForm').submit(), 300);
+            }
+        });
+        
+        input.addEventListener('keydown', function(e) {
+            if (e.key === 'Backspace' && !this.value && idx > 0) {
+                inputs[idx - 1].focus();
+                inputs[idx - 1].value = '';
+                inputs[idx - 1].classList.remove('filled');
+            }
+        });
+        
+        input.addEventListener('paste', function(e) {
+            e.preventDefault();
+            const paste = (e.clipboardData || window.clipboardData).getData('text');
+            const digits = paste.replace(/[^0-9]/g, '').slice(0, 6);
+            
+            digits.split('').forEach((digit, i) => {
+                if (inputs[i]) {
+                    inputs[i].value = digit;
+                    inputs[i].classList.add('filled');
+                }
+            });
+            
+            const code = updateHidden();
+            if (code.length === 6) {
+                setTimeout(() => document.getElementById('otpForm').submit(), 300);
+            } else if (digits.length < 6) {
+                inputs[digits.length].focus();
+            }
+        });
+    });
+    
+    // 5-minute expiry countdown
+    let expirySeconds = 300; // 5 minutes
+    const expiryTimerEl = document.getElementById('expiryTimer');
+    
+    if (expiryTimerEl) {
+        const expiryInterval = setInterval(() => {
+            expirySeconds--;
+            if (expirySeconds <= 0) {
+                clearInterval(expiryInterval);
+                expiryTimerEl.textContent = 'Expired';
+                expiryTimerEl.style.color = '#dc2626';
+            } else {
+                const mins = Math.floor(expirySeconds / 60);
+                const secs = expirySeconds % 60;
+                expiryTimerEl.textContent = mins + ':' + secs.toString().padStart(2, '0');
+            }
+        }, 1000);
+    }
+    
+    // Resend countdown - 60 seconds
+    let resendSeconds = 60;
+    const resendTimerEl = document.getElementById('resendTimer');
+    const resendText = document.getElementById('resendText');
+    
+    if (resendTimerEl && resendText) {
+        const resendInterval = setInterval(() => {
+            resendSeconds--;
+            if (resendSeconds <= 0) {
+                clearInterval(resendInterval);
+                resendText.innerHTML = '<a href="#" id="resendLink" style="color:#dc2626;font-weight:600">Resend Code</a>';
+                const resendLink = document.getElementById('resendLink');
+                if (resendLink) {
+                    resendLink.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        resendOtp(this);
+                    });
+                }
+            } else {
+                resendTimerEl.textContent = resendSeconds;
+            }
+        }, 1000);
+    }
+    
+    function resendOtp(link) {
+        link.textContent = 'Sending...';
+        fetch("{{ route('account.resend-otp') }}", {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json',
+                'Content-Type': 'application/json'
+            }
+        }).then(r => r.json()).then(data => {
+            if (data.success) {
+                link.textContent = 'Sent — check your device';
+                setTimeout(() => location.reload(), 1200);
+            } else {
+                link.textContent = 'Resend Code';
+                alert(data.message || 'Failed to resend');
+            }
+        }).catch(() => {
+            link.textContent = 'Resend Code';
+        });
+    }
+})();
+</script>
+@endif
+@endsection

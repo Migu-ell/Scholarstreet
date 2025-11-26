@@ -78,10 +78,12 @@ class AnalyticsController extends Controller
             'by_scholarship' => $scholars->groupBy('scholarship_type')->mapWithKeys(function($group, $type) {
                 return [$type => $group->count()];
             })->toArray(),
-            'by_region' => $scholars->whereNotNull('region')
-                ->groupBy('region')
-                ->mapWithKeys(function($group, $region) {
-                    return [$region => $group->count()];
+            'by_city' => $scholars->filter(function($scholar) {
+                    return !empty($scholar->city);
+                })
+                ->groupBy('city')
+                ->mapWithKeys(function($group, $city) {
+                    return [$city => $group->count()];
                 })->toArray(),
             'total_amount' => $scholars->sum('scholarship_amount'),
             'average_amount' => $scholars->count() > 0 ? $scholars->average('scholarship_amount') : 0
