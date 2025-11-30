@@ -3,33 +3,6 @@
 @section('title', 'Scholars - ScholarStreet')
 
 @section('content')
-<style>
-    .filter-input, .filter-select {
-        border: 1px solid #E5E7EB;
-        border-radius: 8px;
-        padding: 0.625rem 1rem;
-        font-size: 0.95rem;
-        background: white;
-        transition: all 0.2s ease;
-    }
-    
-    .filter-input:focus, .filter-select:focus {
-        outline: none;
-        border-color: #C62828;
-        box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.1);
-    }
-    
-    .filter-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        padding: 0.375rem 0.75rem;
-        border-radius: 6px;
-        font-size: 0.85rem;
-        font-weight: 500;
-    }
-</style>
-
 <!-- Breadcrumb -->
 <div class="breadcrumb-modern mb-8">
     <span class="active">Scholars</span>
@@ -211,8 +184,8 @@
         <input type="hidden" name="action" id="actionType">
     </form>
 
-    <!-- Scholars Table -->
-    <div class="card-modern overflow-hidden mb-8">
+    <!-- Scholars Table (Desktop) -->
+    <div class="card-modern overflow-hidden mb-8 desktop-table">
         <table class="table-modern w-full">
             <thead>
                 <tr>
@@ -297,6 +270,50 @@
             <p class="text-muted">No scholars match your current filters.</p>
         </div>
         @endif
+    </div>
+
+    <!-- Mobile Cards View -->
+    <div class="mobile-cards" style="display: none;">
+        @forelse($scholars as $scholar)
+            <div class="mobile-card">
+                <div class="mobile-card-header">
+                    <div>
+                        <div class="font-semibold text-gray-900">{{ $scholar->full_name }}</div>
+                        <div class="text-xs text-gray-500">{{ $scholar->student_id }}</div>
+                    </div>
+                    <span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold
+                        @if($scholar->status == 'active') badge-success
+                        @elseif($scholar->status == 'graduated') badge-info
+                        @elseif($scholar->status == 'suspended') badge-warning
+                        @else badge-danger @endif">
+                        {{ ucfirst($scholar->status) }}
+                    </span>
+                </div>
+                <dl class="mobile-card-info">
+                    <dt>Scholarship</dt>
+                    <dd>{{ Str::limit($scholar->scholarship_type ?? '—', 20) }}</dd>
+                    <dt>Amount</dt>
+                    <dd class="text-green-600 font-semibold">₱{{ number_format($scholar->scholarship_amount, 2) }}</dd>
+                    <dt>Course</dt>
+                    <dd>{{ Str::limit($scholar->course, 15) }}</dd>
+                    <dt>Year</dt>
+                    <dd>{{ $scholar->year_level ?? '—' }}</dd>
+                </dl>
+                <div class="mobile-card-actions">
+                    <a href="{{ route('scholars.show', $scholar) }}" class="bg-blue-50 text-blue-600 hover:bg-blue-100">
+                        <i class="fas fa-eye mr-1"></i> View
+                    </a>
+                    <a href="{{ route('scholars.edit', $scholar) }}" class="bg-yellow-50 text-yellow-600 hover:bg-yellow-100">
+                        <i class="fas fa-edit mr-1"></i> Edit
+                    </a>
+                </div>
+            </div>
+        @empty
+            <div class="text-center py-8 text-gray-500">
+                <i class="fas fa-inbox text-4xl mb-3 block text-gray-300"></i>
+                No scholars match your filters.
+            </div>
+        @endforelse
     </div>
 
     <!-- Pagination -->

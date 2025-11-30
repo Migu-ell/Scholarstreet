@@ -259,10 +259,10 @@
                 <span class="meta-label">Date Generated:</span>
                 <span class="meta-value">{{ date('F d, Y') }} at {{ date('h:i A') }}</span>
             </div>
-            @if($searchTerm)
+            @if(isset($filterDescription) && $filterDescription !== 'all')
             <div class="meta-row">
                 <span class="meta-label">Filter Applied:</span>
-                <span class="meta-value">"{{ $searchTerm }}"</span>
+                <span class="meta-value">{{ str_replace('_', ' ', $filterDescription) }}</span>
             </div>
             @endif
             <div class="meta-row">
@@ -271,7 +271,7 @@
             </div>
             <div class="meta-row">
                 <span class="meta-label">Report Type:</span>
-                <span class="meta-value">Scholar Location Analytics</span>
+                <span class="meta-value">Scholar Analytics Report</span>
             </div>
             <div class="meta-row">
                 <span class="meta-label">Academic Year:</span>

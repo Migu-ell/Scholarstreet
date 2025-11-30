@@ -4,10 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
 
 class Notification extends Model
 {
-    use HasFactory;
+    use HasFactory, LogsActivity;
 
     protected $fillable = [
         'type',
@@ -25,6 +27,16 @@ class Notification extends Model
         'recipients' => 'array',
         'sent_at' => 'datetime'
     ];
+
+    // Activity Log Configuration
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['type', 'subject', 'status', 'success_count', 'failed_count'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->setDescriptionForEvent(fn(string $eventName) => "Notification '{$this->subject}' was {$eventName}");
+    }
 
     // Remove scholar relationship since notifications are now bulk, not per-scholar
 

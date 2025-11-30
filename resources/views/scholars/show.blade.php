@@ -163,14 +163,27 @@
 
 <!-- Notifications History -->
 @if($notifications->count() > 0)
-    <div class="card-modern p-6">
-        <div class="flex items-center gap-2 mb-4 pb-4 border-b border-gray-200">
-            <i class="fas fa-envelope text-red-600 text-lg"></i>
-            <h3 class="text-lg font-semibold">Recent Notifications</h3>
+    <div class="card-modern p-6" x-data="{ expanded: false }">
+        <div class="flex items-center justify-between mb-4 pb-4 border-b border-gray-200">
+            <div class="flex items-center gap-2">
+                <i class="fas fa-envelope text-red-600 text-lg"></i>
+                <h3 class="text-lg font-semibold">Recent Notifications</h3>
+                <span class="bg-gray-200 text-gray-700 text-xs font-semibold px-2 py-1 rounded-full">{{ $notifications->count() }}</span>
+            </div>
+            @if($notifications->count() > 3)
+            <button @click="expanded = !expanded" class="text-sm text-red-600 hover:text-red-700 font-medium flex items-center gap-1">
+                <span x-text="expanded ? 'Show Less' : 'Show All {{ $notifications->count() }}'"></span>
+                <i class="fas" :class="expanded ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+            </button>
+            @endif
         </div>
         <div class="space-y-3">
-            @foreach($notifications as $notification)
-                <div class="flex gap-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
+            @foreach($notifications as $index => $notification)
+                <div class="flex gap-4 p-3 bg-gray-50 rounded-lg border border-gray-200" 
+                     x-show="expanded || {{ $index }} < 3"
+                     x-transition:enter="transition ease-out duration-200"
+                     x-transition:enter-start="opacity-0 transform -translate-y-2"
+                     x-transition:enter-end="opacity-100 transform translate-y-0">
                     <div class="flex-shrink-0">
                         <span class="badge-{{ $notification->status == 'sent' ? 'success' : ($notification->status == 'pending' ? 'warning' : 'danger') }}">
                             <i class="fas fa-{{ $notification->status == 'sent' ? 'check' : ($notification->status == 'pending' ? 'clock' : 'times') }}"></i>
@@ -180,7 +193,7 @@
                         <p class="font-semibold text-gray-900">{{ $notification->subject }}</p>
                         <p class="text-sm text-gray-600 mt-1">{{ Str::limit($notification->message, 100) }}</p>
                         <div class="flex gap-3 mt-2 text-xs text-gray-500">
-                            <span><i class="fas fa-envelope mr-1"></i>{{ ucfirst($notification->type) }}</span>
+                            <span><i class="fas fa-{{ $notification->type == 'email' ? 'envelope' : 'sms' }} mr-1"></i>{{ ucfirst($notification->type) }}</span>
                             <span><i class="fas fa-calendar mr-1"></i>{{ $notification->created_at->format('M j, Y g:i A') }}</span>
                         </div>
                     </div>

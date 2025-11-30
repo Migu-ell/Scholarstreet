@@ -18,24 +18,35 @@ class AnalyticsController extends Controller
     }
 
     /**
-     * Display location analytics with optional search
+     * Display location analytics with category filters
      */
     public function locations(Request $request)
     {
-        $searchTerm = $request->get('search', '');
+        // Get filter values
+        $filterCity = $request->get('city', '');
+        $filterYearLevel = $request->get('year_level', '');
+        $filterCourse = $request->get('course', '');
+        $filterScholarshipType = $request->get('scholarship_type', '');
+        $filterStatus = $request->get('status', '');
 
-        // Base query: all scholars (location data is optional)
+        // Base query: all scholars
         $query = Scholar::query();
 
-        // Apply search filter
-        if ($searchTerm) {
-            $query->where(function($q) use ($searchTerm) {
-                $q->where('city', 'like', "%{$searchTerm}%")
-                  ->orWhere('province', 'like', "%{$searchTerm}%")
-                  ->orWhere('address', 'like', "%{$searchTerm}%")
-                  ->orWhere('first_name', 'like', "%{$searchTerm}%")
-                  ->orWhere('last_name', 'like', "%{$searchTerm}%");
-            });
+        // Apply filters
+        if ($filterCity) {
+            $query->where('city', $filterCity);
+        }
+        if ($filterYearLevel) {
+            $query->where('year_level', $filterYearLevel);
+        }
+        if ($filterCourse) {
+            $query->where('course', $filterCourse);
+        }
+        if ($filterScholarshipType) {
+            $query->where('scholarship_type', $filterScholarshipType);
+        }
+        if ($filterStatus) {
+            $query->where('status', $filterStatus);
         }
 
         $scholars = $query->get();
@@ -47,20 +58,49 @@ class AnalyticsController extends Controller
 
         $scholarsByRegion = $this->geocodingService->getScholarsByRegionFromCollection($scholarsWithLocation);
         
-        // Calculate statistics for charts
+        // Calculate statistics for charts based on FILTERED scholars
         $stats = $this->calculateStatistics($scholars);
+
+        // Get filter options from ALL scholars (so dropdowns always show all options)
+        $filterOptions = [
+            'cities' => Scholar::whereNotNull('city')->distinct()->pluck('city')->sort()->values(),
+            'year_levels' => Scholar::whereNotNull('year_level')->distinct()->pluck('year_level')->sort()->values(),
+            'courses' => Scholar::whereNotNull('course')->distinct()->pluck('course')->sort()->values(),
+            'scholarship_types' => Scholar::whereNotNull('scholarship_type')->distinct()->pluck('scholarship_type')->sort()->values(),
+        ];
+
+        // Current filters for view
+        $currentFilters = [
+            'city' => $filterCity,
+            'year_level' => $filterYearLevel,
+            'course' => $filterCourse,
+            'scholarship_type' => $filterScholarshipType,
+            'status' => $filterStatus,
+        ];
+
+        // Check if any filter is active
+        $isFiltered = $filterCity || $filterYearLevel || $filterCourse || $filterScholarshipType || $filterStatus;
 
         // If AJAX request, return JSON
         if ($request->ajax()) {
             return response()->json([
                 'scholars' => $scholarsWithLocation,
                 'regions' => $scholarsByRegion,
-                'total' => $scholarsWithLocation->count(),
+                'total' => $scholars->count(),
+                'withLocation' => $scholarsWithLocation->count(),
                 'stats' => $stats
             ]);
         }
 
-        return view('analytics.locations', compact('scholarsByRegion', 'scholars', 'scholarsWithLocation', 'searchTerm', 'stats'));
+        return view('analytics.locations', compact(
+            'scholarsByRegion', 
+            'scholars', 
+            'scholarsWithLocation', 
+            'stats',
+            'filterOptions',
+            'currentFilters',
+            'isFiltered'
+        ));
     }
 
     /**
@@ -93,40 +133,64 @@ class AnalyticsController extends Controller
     }
 
     /**
-     * Export scholars by location (PDF or Excel)
+     * Export scholars with filters (PDF or Excel)
      */
     public function exportLocation(Request $request)
     {
         $format = $request->get('format', 'pdf'); // pdf or excel
-        $searchTerm = $request->get('search', '');
         $columns = $request->get('columns', ['name', 'email', 'phone', 'location']); // selected columns
 
-        // Query scholars with location
-        $query = Scholar::whereNotNull('latitude')->whereNotNull('longitude');
+        // Get filter values
+        $filterCity = $request->get('city', '');
+        $filterYearLevel = $request->get('year_level', '');
+        $filterCourse = $request->get('course', '');
+        $filterScholarshipType = $request->get('scholarship_type', '');
+        $filterStatus = $request->get('status', '');
 
-        if ($searchTerm) {
-            $query->where(function($q) use ($searchTerm) {
-                $q->where('city', 'like', "%{$searchTerm}%")
-                  ->orWhere('province', 'like', "%{$searchTerm}%")
-                  ->orWhere('address', 'like', "%{$searchTerm}%");
-            });
+        // Build query
+        $query = Scholar::query();
+
+        // Apply filters
+        if ($filterCity) {
+            $query->where('city', $filterCity);
+        }
+        if ($filterYearLevel) {
+            $query->where('year_level', $filterYearLevel);
+        }
+        if ($filterCourse) {
+            $query->where('course', $filterCourse);
+        }
+        if ($filterScholarshipType) {
+            $query->where('scholarship_type', $filterScholarshipType);
+        }
+        if ($filterStatus) {
+            $query->where('status', $filterStatus);
         }
 
         $scholars = $query->get();
 
+        // Build filter description for filename and title
+        $filterParts = [];
+        if ($filterCity) $filterParts[] = $filterCity;
+        if ($filterYearLevel) $filterParts[] = "Year_{$filterYearLevel}";
+        if ($filterCourse) $filterParts[] = str_replace(' ', '_', $filterCourse);
+        if ($filterScholarshipType) $filterParts[] = str_replace(' ', '_', $filterScholarshipType);
+        if ($filterStatus) $filterParts[] = ucfirst($filterStatus);
+        $filterDescription = $filterParts ? implode('_', $filterParts) : 'all';
+
         if ($format === 'excel') {
-            return $this->exportExcel($scholars, $columns, $searchTerm);
+            return $this->exportExcel($scholars, $columns, $filterDescription);
         }
 
-        return $this->exportPDF($scholars, $columns, $searchTerm);
+        return $this->exportPDF($scholars, $columns, $filterDescription);
     }
 
     /**
      * Export to Excel (CSV for now, can upgrade to Laravel Excel later)
      */
-    private function exportExcel($scholars, $columns, $searchTerm)
+    private function exportExcel($scholars, $columns, $filterDescription)
     {
-        $filename = 'scholars_location_' . ($searchTerm ?: 'all') . '_' . date('Y-m-d') . '.csv';
+        $filename = 'scholars_' . $filterDescription . '_' . date('Y-m-d') . '.csv';
 
         $headers = [
             'Content-Type' => 'text/csv',
@@ -161,11 +225,11 @@ class AnalyticsController extends Controller
     /**
      * Export to PDF (generates actual PDF file using DomPDF)
      */
-    private function exportPDF($scholars, $columns, $searchTerm)
+    private function exportPDF($scholars, $columns, $filterDescription)
     {
-        $filename = 'scholars_location_' . ($searchTerm ?: 'all') . '_' . date('Y-m-d') . '.pdf';
+        $filename = 'scholars_' . $filterDescription . '_' . date('Y-m-d') . '.pdf';
 
-        $pdf = Pdf::loadView('analytics.exports.location-pdf', compact('scholars', 'columns', 'searchTerm'));
+        $pdf = Pdf::loadView('analytics.exports.location-pdf', compact('scholars', 'columns', 'filterDescription'));
 
         // Set paper size and orientation
         $pdf->setPaper('a4', 'landscape');
@@ -191,6 +255,8 @@ class AnalyticsController extends Controller
             'scholarship_amount' => '₱' . number_format($scholar->scholarship_amount, 2),
             'status' => ucfirst($scholar->status),
             'coordinates' => "{$scholar->latitude}, {$scholar->longitude}",
+            'year_level' => $scholar->year_level ? "Year {$scholar->year_level}" : 'N/A',
+            'course' => $scholar->course ?? 'N/A',
             default => 'N/A'
         };
     }

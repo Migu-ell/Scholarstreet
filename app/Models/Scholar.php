@@ -5,10 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
 
 class Scholar extends Model
 {
-    use HasFactory;
+    use HasFactory, LogsActivity;
 
     protected $fillable = [
         'student_id',
@@ -41,6 +43,16 @@ class Scholar extends Model
 
     // Append full_name to JSON serialization
     protected $appends = ['full_name'];
+
+    // Activity Log Configuration
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['student_id', 'first_name', 'last_name', 'email', 'scholarship_type', 'scholarship_amount', 'status'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->setDescriptionForEvent(fn(string $eventName) => "Scholar {$this->full_name} was {$eventName}");
+    }
 
     // Accessors (removed notifications relationship since we now use bulk notifications)
     protected function fullName(): Attribute

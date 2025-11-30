@@ -22,7 +22,56 @@
     </a>
 </div>
 
-<div class="card-modern overflow-hidden">
+<!-- Filters -->
+<div class="card-modern p-4 mb-6">
+    <form method="GET" action="{{ route('notifications.index') }}" class="flex flex-wrap items-end gap-4 filter-form">
+        <div class="flex-1 min-w-[150px]">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Type</label>
+            <select name="type" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500">
+                <option value="">All Types</option>
+                <option value="sms" {{ request('type') == 'sms' ? 'selected' : '' }}>📱 SMS</option>
+                <option value="email" {{ request('type') == 'email' ? 'selected' : '' }}>✉️ Email</option>
+            </select>
+        </div>
+        <div class="flex-1 min-w-[150px]">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+            <select name="status" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500">
+                <option value="">All Statuses</option>
+                <option value="sent" {{ request('status') == 'sent' ? 'selected' : '' }}>✅ Sent</option>
+                <option value="failed" {{ request('status') == 'failed' ? 'selected' : '' }}>❌ Failed</option>
+                <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>⏳ Pending</option>
+            </select>
+        </div>
+        <div class="flex gap-2">
+            <button type="submit" class="btn-primary">
+                <i class="fas fa-filter"></i> Filter
+            </button>
+            @if(request('type') || request('status'))
+                <a href="{{ route('notifications.index') }}" class="btn-secondary">
+                    <i class="fas fa-times"></i> Clear
+                </a>
+            @endif
+        </div>
+    </form>
+</div>
+
+<!-- Results Info -->
+@if(request('type') || request('status'))
+<div class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between">
+    <div class="flex items-center gap-2 text-blue-800">
+        <i class="fas fa-filter"></i>
+        <span>Showing <strong>{{ $notifications->total() }}</strong> notification(s)</span>
+        @if(request('type'))
+            <span class="badge-info">{{ ucfirst(request('type')) }}</span>
+        @endif
+        @if(request('status'))
+            <span class="badge-{{ request('status') == 'sent' ? 'success' : (request('status') == 'failed' ? 'danger' : 'warning') }}">{{ ucfirst(request('status')) }}</span>
+        @endif
+    </div>
+</div>
+@endif
+
+<div class="card-modern overflow-hidden desktop-table">
     <!-- Bulk Actions Panel -->
     <div id="bulkNotificationsActions" class="hidden p-4 bg-blue-50 border-b border-blue-200">
         <div class="flex items-center justify-between flex-wrap gap-4">
@@ -127,6 +176,45 @@
             @endforelse
         </tbody>
     </table>
+</div>
+
+<!-- Mobile Cards View -->
+<div class="mobile-cards" style="display: none;">
+    @forelse($notifications as $notification)
+        <div class="mobile-notif-card">
+            <div class="mobile-notif-header">
+                <div class="flex-1">
+                    <div class="font-semibold text-gray-900">{{ Str::limit($notification->subject, 40) }}</div>
+                    <div class="text-xs text-gray-500 mt-1">{{ Str::limit($notification->message, 60) }}</div>
+                </div>
+                @if($notification->status === 'sent')
+                    <span class="badge-success text-xs"><i class="fas fa-check"></i></span>
+                @elseif($notification->status === 'failed')
+                    <span class="badge-danger text-xs"><i class="fas fa-times"></i></span>
+                @else
+                    <span class="badge-warning text-xs"><i class="fas fa-clock"></i></span>
+                @endif
+            </div>
+            <div class="mobile-notif-meta">
+                @if($notification->type === 'sms')
+                    <span class="badge-success text-xs"><i class="fas fa-sms mr-1"></i>SMS</span>
+                @else
+                    <span class="badge-info text-xs"><i class="fas fa-envelope mr-1"></i>Email</span>
+                @endif
+                <span class="text-gray-500">
+                    <i class="fas fa-users mr-1"></i>{{ is_array($notification->recipients) ? count($notification->recipients) : 0 }} recipients
+                </span>
+                <span class="text-gray-500">
+                    <i class="fas fa-calendar mr-1"></i>{{ $notification->sent_at ? $notification->sent_at->format('M d, Y') : '—' }}
+                </span>
+            </div>
+        </div>
+    @empty
+        <div class="text-center py-8 text-gray-500">
+            <i class="fas fa-inbox text-4xl mb-3 block text-gray-300"></i>
+            No notifications yet
+        </div>
+    @endforelse
 </div>
 
 <div class="mt-8">

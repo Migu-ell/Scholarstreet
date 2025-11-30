@@ -7,346 +7,10 @@
     <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
-    <style>
-        * {
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-        }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', 'Helvetica Neue', sans-serif;
-            background: linear-gradient(135deg, #F5F5F7 0%, #FFFFFF 100%);
-            color: #1F2937;
-            letter-spacing: 0.3px;
-        }
-        /* Modern Design System */
-        :root {
-            --color-primary: #C62828;
-            --color-primary-hover: #A91F1F;
-            --color-primary-light: #EF5350;
-            --color-secondary: #6B7280;
-            --color-success: #10B981;
-            --color-warning: #F59E0B;
-            --color-danger: #EF4444;
-            --color-bg: #F5F5F7;
-            --color-border: #E5E7EB;
-            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
-            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
-            --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
-            --radius: 12px;
-        }
-
-        /* Navigation Styles */
-        .navbar-modern {
-            background: linear-gradient(135deg, #C62828 0%, #A91F1F 100%);
-            box-shadow: var(--shadow-md);
-        }
-
-        .nav-link {
-            position: relative;
-            padding: 0.5rem 1rem;
-            font-size: 0.95rem;
-            font-weight: 500;
-            color: rgba(255, 255, 255, 0.85);
-            transition: all 0.3s ease;
-        }
-
-        .nav-link:hover {
-            color: white;
-            background: rgba(255, 255, 255, 0.12);
-        }
-
-        .nav-link.active {
-            color: white;
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: 8px;
-        }
-
-        .nav-link.active::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 24px;
-            height: 3px;
-            background: white;
-            border-radius: 2px;
-        }
-
-        /* Card Styles */
-        .card-modern {
-            background: white;
-            border-radius: var(--radius);
-            box-shadow: var(--shadow-sm);
-            border: 1px solid #F0F0F2;
-            transition: all 0.3s ease;
-            overflow: hidden;
-            padding: 1.5rem;
-        }
-
-        .card-modern:hover {
-            box-shadow: var(--shadow-md);
-            transform: translateY(-2px);
-        }
-
-        .card-modern.elevated {
-            box-shadow: var(--shadow-md);
-        }
-
-        /* Button Styles */
-        .btn-primary {
-            background: var(--color-primary);
-            color: white;
-            padding: 0.625rem 1rem;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.9rem;
-            transition: all 0.2s ease;
-            border: none;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .btn-primary:hover {
-            background: var(--color-primary-hover);
-            box-shadow: 0 2px 8px rgba(198, 40, 40, 0.3);
-            transform: translateY(-1px);
-        }
-
-        .btn-secondary {
-            background: #E5E7EB;
-            color: #374151;
-            padding: 0.625rem 1rem;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.9rem;
-            transition: all 0.2s ease;
-            border: none;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .btn-secondary:hover {
-            background: #D1D5DB;
-            transform: translateY(-1px);
-        }
-
-        .btn-success {
-            background: var(--color-success);
-            color: white;
-            padding: 0.625rem 1rem;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.9rem;
-            transition: all 0.2s ease;
-            border: none;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .btn-success:hover {
-            background: #059669;
-            transform: translateY(-1px);
-        }
-
-        .btn-danger {
-            background: var(--color-danger);
-            color: white;
-            padding: 0.625rem 1rem;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.9rem;
-            transition: all 0.2s ease;
-            border: none;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .btn-danger:hover {
-            background: #DC2626;
-            transform: translateY(-1px);
-        }
-
-        /* Typography */
-        .heading-primary {
-            font-size: 2rem;
-            font-weight: 700;
-            color: #111827;
-            letter-spacing: -0.02em;
-        }
-
-        .heading-secondary {
-            font-size: 1.5rem;
-            font-weight: 700;
-            color: #1F2937;
-            letter-spacing: -0.01em;
-        }
-
-        .heading-tertiary {
-            font-size: 1.125rem;
-            font-weight: 600;
-            color: #374151;
-        }
-
-        .text-muted {
-            color: #6B7280;
-            font-size: 0.9375rem;
-        }
-
-        /* Table Styles */
-        .table-modern {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.9rem;
-        }
-
-        .table-modern thead {
-            background: #F9FAFB;
-            border-bottom: 2px solid #E5E7EB;
-        }
-
-        .table-modern th {
-            padding: 0.875rem 1rem;
-            text-align: left;
-            font-weight: 600;
-            color: #374151;
-            text-transform: uppercase;
-            font-size: 0.8rem;
-            letter-spacing: 0.5px;
-        }
-
-        .table-modern tbody tr {
-            border-bottom: 1px solid #E5E7EB;
-            transition: background-color 0.15s ease;
-        }
-
-        .table-modern tbody tr:nth-child(odd) {
-            background: #FAFBFC;
-        }
-
-        .table-modern tbody tr:hover {
-            background: #F3F4F6;
-        }
-
-        .table-modern td {
-            padding: 1rem;
-            vertical-align: middle;
-        }
-
-        /* Breadcrumb */
-        .breadcrumb-modern {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            margin-bottom: 1.5rem;
-            font-size: 0.9rem;
-        }
-
-        .breadcrumb-modern a {
-            color: var(--color-primary);
-            text-decoration: none;
-            font-weight: 500;
-            transition: color 0.2s ease;
-        }
-
-        .breadcrumb-modern a:hover {
-            color: var(--color-primary-hover);
-        }
-
-        .breadcrumb-modern span {
-            color: #D1D5DB;
-            margin: 0 0.25rem;
-        }
-
-        .breadcrumb-modern .active {
-            color: #6B7280;
-        }
-
-        /* Section Divider */
-        .section-divider {
-            height: 1px;
-            background: linear-gradient(90deg, transparent, #E5E7EB, transparent);
-            margin: 2rem 0;
-        }
-
-        /* Badge Styles */
-        .badge-success {
-            background: #ECFDF5;
-            color: #065F46;
-            padding: 0.375rem 0.75rem;
-            border-radius: 6px;
-            font-size: 0.8rem;
-            font-weight: 600;
-        }
-
-        .badge-warning {
-            background: #FFFBEB;
-            color: #B45309;
-            padding: 0.375rem 0.75rem;
-            border-radius: 6px;
-            font-size: 0.8rem;
-            font-weight: 600;
-        }
-
-        .badge-danger {
-            background: #FEE2E2;
-            color: #991B1B;
-            padding: 0.375rem 0.75rem;
-            border-radius: 6px;
-            font-size: 0.8rem;
-            font-weight: 600;
-        }
-
-        .badge-info {
-            background: #EFF6FF;
-            color: #0C4A6E;
-            padding: 0.375rem 0.75rem;
-            border-radius: 6px;
-            font-size: 0.8rem;
-            font-weight: 600;
-        }
-
-        /* Form Styles */
-        .form-label {
-            display: block;
-            font-size: 0.875rem;
-            font-weight: 600;
-            color: #374151;
-            margin-bottom: 0.5rem;
-        }
-
-        .form-input {
-            width: 100%;
-            padding: 0.625rem 0.875rem;
-            font-size: 0.9375rem;
-            border: 1px solid #D1D5DB;
-            border-radius: 8px;
-            background: white;
-            transition: all 0.2s ease;
-        }
-
-        .form-input:focus {
-            outline: none;
-            border-color: var(--color-primary);
-            box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.1);
-        }
-
-        .form-input:disabled {
-            background: #F3F4F6;
-            color: #9CA3AF;
-            cursor: not-allowed;
-        }
-    </style>
+    @stack('styles')
 </head>
 <body class="bg-gray-50 min-h-screen flex flex-col">
     <!-- Modern Navbar -->
@@ -362,7 +26,7 @@
                     </div>
                 </div>
 
-                <!-- Navigation Links -->
+                <!-- Navigation Links (Desktop) -->
                 <div class="hidden md:flex items-center gap-1">
                     <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                         <i class="fas fa-chart-line mr-2"></i>Dashboard
@@ -373,24 +37,108 @@
                     <a href="{{ route('notifications.index') }}" class="nav-link {{ request()->routeIs('notifications.*') ? 'active' : '' }}">
                         <i class="fas fa-bell mr-2"></i>Notifications
                     </a>
-                    <a href="{{ route('analytics.locations') }}" class="nav-link {{ request()->routeIs('analytics.locations') ? 'active' : '' }}">
-                        <i class="fas fa-map-marker-alt mr-2"></i>Analytics
-                    </a>
+                    
+                    <!-- Reports Dropdown -->
+                    <div class="nav-dropdown">
+                        <button class="nav-link {{ request()->routeIs('analytics.*') || request()->routeIs('activity.*') ? 'active' : '' }}">
+                            <i class="fas fa-chart-bar mr-2"></i>Reports
+                            <i class="fas fa-chevron-down ml-1 text-xs opacity-70"></i>
+                        </button>
+                        <div class="nav-dropdown-menu">
+                            <a href="{{ route('analytics.claims') }}" class="nav-dropdown-item {{ request()->routeIs('analytics.claims*') ? 'active' : '' }}">
+                                <i class="fas fa-hand-holding-usd"></i>
+                                <span>Claims Tracking</span>
+                            </a>
+                            <a href="{{ route('analytics.locations') }}" class="nav-dropdown-item {{ request()->routeIs('analytics.locations*') ? 'active' : '' }}">
+                                <i class="fas fa-map-marker-alt"></i>
+                                <span>Location Analytics</span>
+                            </a>
+                            <div class="nav-dropdown-divider"></div>
+                            <a href="{{ route('activity.index') }}" class="nav-dropdown-item {{ request()->routeIs('activity.*') ? 'active' : '' }}">
+                                <i class="fas fa-history"></i>
+                                <span>Activity Logs</span>
+                            </a>
+                        </div>
+                    </div>
+                    
                     <a href="{{ route('account.settings') }}" class="nav-link {{ request()->routeIs('account.*') ? 'active' : '' }}">
                         <i class="fas fa-cog mr-2"></i>Settings
                     </a>
                 </div>
 
-                <!-- Logout Button -->
-                <form action="{{ route('logout') }}" method="POST" class="inline">
-                    @csrf
-                    <button type="submit" class="nav-link hover:text-red-100">
-                        <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                <!-- Right Side: Logout + Mobile Menu Button -->
+                <div class="flex items-center gap-2">
+                    <!-- Logout Button (Always Visible) -->
+                    <form action="{{ route('logout') }}" method="POST" class="inline">
+                        @csrf
+                        <button type="submit" class="nav-link hover:text-red-100">
+                            <i class="fas fa-sign-out-alt mr-2"></i><span class="hidden sm:inline">Logout</span>
+                        </button>
+                    </form>
+                    
+                    <!-- Mobile Menu Button -->
+                    <button type="button" class="md:hidden p-2 rounded-lg hover:bg-white/10 transition-colors" onclick="toggleMobileMenu()">
+                        <i class="fas fa-bars text-xl" id="mobile-menu-icon"></i>
                     </button>
-                </form>
+                </div>
             </div>
         </div>
     </nav>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-menu-overlay" class="fixed inset-0 bg-black/50 z-40 hidden md:hidden transition-opacity duration-300 opacity-0" onclick="toggleMobileMenu()"></div>
+    <div id="mobile-menu" class="fixed top-0 right-0 h-full w-72 bg-gradient-to-b from-indigo-700 to-indigo-900 z-50 transform translate-x-full transition-transform duration-300 ease-in-out md:hidden shadow-2xl">
+        <!-- Mobile Menu Header -->
+        <div class="flex items-center justify-between p-4 border-b border-white/10">
+            <div class="flex items-center gap-3">
+                <img src="{{ asset('images/logo.png') }}" alt="ScholarStreet" class="h-8 w-8 rounded-lg">
+                <span class="font-bold text-white">Menu</span>
+            </div>
+            <button type="button" class="p-2 rounded-lg hover:bg-white/10 text-white transition-colors" onclick="toggleMobileMenu()">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <!-- Mobile Menu Links -->
+        <div class="py-4 px-3 space-y-1 overflow-y-auto" style="max-height: calc(100vh - 80px);">
+            <a href="{{ route('dashboard') }}" class="mobile-nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                <i class="fas fa-chart-line w-6"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="{{ route('scholars.index') }}" class="mobile-nav-link {{ request()->routeIs('scholars.*') ? 'active' : '' }}">
+                <i class="fas fa-graduation-cap w-6"></i>
+                <span>Scholars</span>
+            </a>
+            <a href="{{ route('notifications.index') }}" class="mobile-nav-link {{ request()->routeIs('notifications.*') ? 'active' : '' }}">
+                <i class="fas fa-bell w-6"></i>
+                <span>Notifications</span>
+            </a>
+            
+            <!-- Reports Section -->
+            <div class="pt-3 pb-2">
+                <div class="text-xs font-semibold text-indigo-200 uppercase tracking-wider px-4 mb-2">Reports</div>
+                <a href="{{ route('analytics.claims') }}" class="mobile-nav-link {{ request()->routeIs('analytics.claims*') ? 'active' : '' }}">
+                    <i class="fas fa-hand-holding-usd w-6"></i>
+                    <span>Claims Tracking</span>
+                </a>
+                <a href="{{ route('analytics.locations') }}" class="mobile-nav-link {{ request()->routeIs('analytics.locations*') ? 'active' : '' }}">
+                    <i class="fas fa-map-marker-alt w-6"></i>
+                    <span>Location Analytics</span>
+                </a>
+                <a href="{{ route('activity.index') }}" class="mobile-nav-link {{ request()->routeIs('activity.*') ? 'active' : '' }}">
+                    <i class="fas fa-history w-6"></i>
+                    <span>Activity Logs</span>
+                </a>
+            </div>
+            
+            <div class="border-t border-white/10 pt-3 mt-3">
+                <a href="{{ route('account.settings') }}" class="mobile-nav-link {{ request()->routeIs('account.*') ? 'active' : '' }}">
+                    <i class="fas fa-cog w-6"></i>
+                    <span>Settings</span>
+                </a>
+            </div>
+        </div>
+    </div>
 
     <!-- Page Content -->
     <main class="flex-1 w-full">
@@ -409,5 +157,49 @@
             </div>
         </div>
     </footer>
+
+    <!-- Mobile Menu JavaScript -->
+    <script>
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            const overlay = document.getElementById('mobile-menu-overlay');
+            const icon = document.getElementById('mobile-menu-icon');
+            const body = document.body;
+            
+            const isOpen = !menu.classList.contains('translate-x-full');
+            
+            if (isOpen) {
+                // Close menu
+                menu.classList.add('translate-x-full');
+                overlay.classList.add('opacity-0');
+                setTimeout(() => {
+                    overlay.classList.add('hidden');
+                }, 300);
+                body.classList.remove('mobile-menu-open');
+                icon.classList.remove('fa-times');
+                icon.classList.add('fa-bars');
+            } else {
+                // Open menu
+                overlay.classList.remove('hidden');
+                setTimeout(() => {
+                    overlay.classList.remove('opacity-0');
+                }, 10);
+                menu.classList.remove('translate-x-full');
+                body.classList.add('mobile-menu-open');
+                icon.classList.remove('fa-bars');
+                icon.classList.add('fa-times');
+            }
+        }
+
+        // Close mobile menu on escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const menu = document.getElementById('mobile-menu');
+                if (menu && !menu.classList.contains('translate-x-full')) {
+                    toggleMobileMenu();
+                }
+            }
+        });
+    </script>
 </body>
 </html>

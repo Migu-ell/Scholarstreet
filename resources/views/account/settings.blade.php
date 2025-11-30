@@ -311,7 +311,7 @@
             <div class="section-icon phone"><i class="fas fa-phone"></i></div>
             <div class="section-title">
                 <h3>Update Phone Number</h3>
-                <p>Required for OTP verification</p>
+                <p>Requires SMS verification to new number</p>
             </div>
             <i class="fas fa-chevron-down section-toggle"></i>
         </div>
@@ -320,8 +320,9 @@
                 @csrf
                 <div class="form-row">
                     <div class="form-group">
-                        <label>Phone Number</label>
+                        <label>New Phone Number</label>
                         <input type="text" name="phone_number" class="form-input" value="{{ $admin->phone_number }}" placeholder="09XXXXXXXXX" required>
+                        <small style="color: #6B7280; font-size: 0.8rem;">OTP will be sent to this number for verification</small>
                     </div>
                     <div class="form-group">
                         <label>Current Password</label>
@@ -329,7 +330,7 @@
                     </div>
                 </div>
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-success"><i class="fas fa-save"></i> Update Phone</button>
+                    <button type="submit" class="btn btn-success"><i class="fas fa-sms"></i> Verify & Update Phone</button>
                 </div>
             </form>
         </div>
@@ -406,8 +407,8 @@
         <h4><i class="fas fa-shield-alt"></i> Security Information</h4>
         <ul>
             <li><strong>Email changes</strong> require OTP sent to your current email</li>
-            <li><strong>Username & Password</strong> changes require SMS verification</li>
-            <li><strong>Phone number</strong> changes require your current password</li>
+            <li><strong>Username & Password</strong> changes require SMS verification to your current phone</li>
+            <li><strong>Phone number</strong> changes require OTP sent to the new phone number</li>
         </ul>
     </div>
 </div>

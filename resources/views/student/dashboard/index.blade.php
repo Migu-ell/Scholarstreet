@@ -79,15 +79,30 @@
         </div>
 
         <!-- Recent Notifications -->
-        <div class="card">
-            <h2 style="font-size: 1.25rem; font-weight: 700; color: #1F2937; margin-bottom: 1.5rem;">
-                <i class="fas fa-bell text-red-600 mr-2"></i>Recent Notifications
-            </h2>
+        <div class="card" x-data="{ expanded: false }">
+            <div class="flex items-center justify-between mb-4">
+                <h2 style="font-size: 1.25rem; font-weight: 700; color: #1F2937;">
+                    <i class="fas fa-bell text-red-600 mr-2"></i>Recent Notifications
+                    @if($notifications->count() > 0)
+                        <span class="text-sm font-normal text-gray-500">({{ $notifications->count() }})</span>
+                    @endif
+                </h2>
+                @if($notifications->count() > 3)
+                <button @click="expanded = !expanded" class="text-sm text-red-600 hover:text-red-700 font-medium flex items-center gap-1">
+                    <span x-text="expanded ? 'Show Less' : 'View All'"></span>
+                    <i class="fas" :class="expanded ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                </button>
+                @endif
+            </div>
 
             @if($notifications->count() > 0)
                 <div class="space-y-3">
-                    @foreach($notifications as $notification)
-                        <div class="notification-item p-4 bg-gray-50 rounded-lg border border-gray-200">
+                    @foreach($notifications as $index => $notification)
+                        <div class="notification-item p-4 bg-gray-50 rounded-lg border border-gray-200"
+                             x-show="expanded || {{ $index }} < 3"
+                             x-transition:enter="transition ease-out duration-200"
+                             x-transition:enter-start="opacity-0"
+                             x-transition:enter-end="opacity-100">
                             <div class="flex justify-between items-start">
                                 <div>
                                     <h4 class="font-semibold text-gray-900">{{ $notification->title }}</h4>
@@ -107,6 +122,11 @@
                         </div>
                     @endforeach
                 </div>
+                @if($notifications->count() > 3)
+                <div class="mt-4 text-center" x-show="!expanded">
+                    <p class="text-sm text-gray-500">+ {{ $notifications->count() - 3 }} more notification(s)</p>
+                </div>
+                @endif
             @else
                 <p class="text-gray-500 text-center py-8">
                     <i class="fas fa-inbox text-4xl mb-3 block text-gray-300"></i>

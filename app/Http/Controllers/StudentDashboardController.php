@@ -66,7 +66,7 @@ class StudentDashboardController extends Controller
     }
 
     /**
-     * Show analytics page for student.
+     * Show analytics page for student - Personal claim history by semester.
      */
     public function analytics(Request $request)
     {
@@ -77,41 +77,58 @@ class StudentDashboardController extends Controller
             return view('student.dashboard.analytics', [
                 'user' => $user,
                 'scholar' => null,
-                'claims' => collect([]),
-                'totalAmount' => 0,
-                'claimedCount' => 0,
-                'pendingCount' => 0,
+                'claimHistory' => collect([]),
+                'stats' => [
+                    'total' => 0,
+                    'claimed' => 0,
+                    'not_claimed' => 0,
+                    'total_amount' => 0,
+                ],
             ]);
         }
 
-        $year = $request->query('year', now()->year);
+        // Get all claims for this student
+        $claims = ScholarshipClaim::where('student_id', $user->id)
+            ->orderBy('year', 'desc')
+            ->orderBy('semester', 'desc')
+            ->get();
 
-        // Get claims for this year
-        $claims = collect([]);
-        $totalAmount = 0;
-        $claimedCount = 0;
-        $pendingCount = 0;
+        // Build claim history with semester info
+        $claimHistory = $claims->map(function($claim) use ($scholar) {
+            return [
+                'id' => $claim->id,
+                'year' => $claim->year,
+                'semester' => $claim->semester,
+                'semester_label' => $claim->semester == 1 ? '1st Semester (Aug-Dec)' : '2nd Semester (Jan-Jun)',
+                'academic_year' => "A.Y. {$claim->year}-" . ($claim->year + 1),
+                'status' => $claim->claim_status,
+                'amount' => $claim->amount_received ?? $scholar->scholarship_amount,
+                'claimed_at' => $claim->claimed_at,
+            ];
+        });
 
-        try {
-            $claims = ScholarshipClaim::where('student_id', $user->id)
-                ->where('year', $year)
-                ->get();
-            
-            $totalAmount = $claims->sum('amount_received');
-            $claimedCount = $claims->where('claim_status', 'claimed')->count();
-            $pendingCount = $claims->where('claim_status', 'pending')->count();
-        } catch (\Exception $e) {
-            // Claims table might not be set up properly
+        // Calculate stats
+        $stats = [
+            'total' => $claims->count(),
+            'claimed' => $claims->where('claim_status', 'claimed')->count(),
+            'not_claimed' => $claims->where('claim_status', 'not_claimed')->count(),
+            'pending' => $claims->whereNotIn('claim_status', ['claimed', 'not_claimed'])->count(),
+            'total_amount' => $claims->where('claim_status', 'claimed')->sum('amount_received'),
+        ];
+
+        // If AJAX request, return JSON for filtering
+        if ($request->ajax()) {
+            return response()->json([
+                'claimHistory' => $claimHistory,
+                'stats' => $stats,
+            ]);
         }
 
         return view('student.dashboard.analytics', [
             'user' => $user,
             'scholar' => $scholar,
-            'claims' => $claims,
-            'totalAmount' => $totalAmount,
-            'claimedCount' => $claimedCount,
-            'pendingCount' => $pendingCount,
-            'year' => $year,
+            'claimHistory' => $claimHistory,
+            'stats' => $stats,
         ]);
     }
 

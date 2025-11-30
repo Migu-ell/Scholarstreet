@@ -3,67 +3,6 @@
 @section('title', 'Dashboard - ScholarStreet')
 
 @section('content')
-<style>
-    .stat-card {
-        background: white;
-        border-radius: 12px;
-        padding: 1.75rem;
-        border-left: 5px solid;
-        transition: all 0.3s ease;
-        position: relative;
-        overflow: hidden;
-    }
-    
-    .stat-card::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        right: 0;
-        width: 80px;
-        height: 80px;
-        background: radial-gradient(circle, rgba(0,0,0,0.03) 0%, transparent 70%);
-        border-radius: 50%;
-        transform: translate(20px, -20px);
-    }
-    
-    .stat-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
-    }
-    
-    .stat-card.primary { border-left-color: #C62828; }
-    .stat-card.success { border-left-color: #10B981; }
-    .stat-card.warning { border-left-color: #F59E0B; }
-    .stat-card.info { border-left-color: #3B82F6; }
-    
-    .stat-number {
-        font-size: 2.75rem;
-        font-weight: 700;
-        line-height: 1;
-        margin-bottom: 0.75rem;
-    }
-    
-    .stat-card.primary .stat-number { color: #C62828; }
-    .stat-card.success .stat-number { color: #10B981; }
-    .stat-card.warning .stat-number { color: #F59E0B; }
-    .stat-card.info .stat-number { color: #3B82F6; }
-    
-    .stat-label {
-        font-size: 0.95rem;
-        font-weight: 500;
-        color: #6B7280;
-        letter-spacing: 0.3px;
-    }
-    
-    .stat-icon {
-        position: absolute;
-        top: 1.75rem;
-        right: 1.75rem;
-        font-size: 2.5rem;
-        opacity: 0.1;
-    }
-</style>
-
 <!-- Breadcrumb -->
 <div class="breadcrumb-modern">
     <span class="active">Dashboard</span>
@@ -104,6 +43,73 @@
         <div class="stat-label">Active Scholarship Amount</div>
     </div>
 </div>
+
+<!-- Claim Tracking Section -->
+@if(isset($claimStats) && $claimStats['total'] > 0)
+<div class="mb-8">
+    <h2 class="heading-secondary mb-4 flex items-center gap-3">
+        <i class="fas fa-hand-holding-usd text-green-600"></i>
+        Claim Tracking 
+        <span class="text-sm font-normal text-gray-500">(Semester {{ $claimStats['current_semester'] }}, {{ $claimStats['current_year'] }})</span>
+    </h2>
+    
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+        <!-- Claimed -->
+        <div class="bg-white rounded-lg border-l-4 border-green-500 p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-2xl font-bold text-green-600">{{ $claimStats['claimed'] }}</p>
+                    <p class="text-sm text-gray-600">Claimed</p>
+                </div>
+                <div class="text-green-500 text-2xl opacity-30">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Not Claimed -->
+        <div class="bg-white rounded-lg border-l-4 border-red-500 p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-2xl font-bold text-red-600">{{ $claimStats['not_claimed'] }}</p>
+                    <p class="text-sm text-gray-600">Not Claimed</p>
+                </div>
+                <div class="text-red-500 text-2xl opacity-30">
+                    <i class="fas fa-times-circle"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Total Disbursed -->
+        <div class="bg-white rounded-lg border-l-4 border-blue-500 p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-2xl font-bold text-blue-600">₱{{ number_format($claimStats['total_claimed_amount'], 0) }}</p>
+                    <p class="text-sm text-gray-600">Total Disbursed</p>
+                </div>
+                <div class="text-blue-500 text-2xl opacity-30">
+                    <i class="fas fa-peso-sign"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Progress Bar -->
+    @php
+        $claimPercentage = $claimStats['total'] > 0 ? round(($claimStats['claimed'] / $claimStats['total']) * 100) : 0;
+    @endphp
+    <div class="bg-white rounded-lg p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-medium text-gray-700">Claim Progress</span>
+            <span class="text-sm font-bold text-green-600">{{ $claimPercentage }}% Claimed</span>
+        </div>
+        <div class="w-full bg-gray-200 rounded-full h-3">
+            <div class="bg-green-500 h-3 rounded-full transition-all" style="width: {{ $claimPercentage }}%"></div>
+        </div>
+        <p class="text-xs text-gray-500 mt-2">{{ $claimStats['claimed'] }} of {{ $claimStats['total'] }} scholars have claimed their scholarship this semester</p>
+    </div>
+</div>
+@endif
 
 <!-- Section Divider -->
 <div class="section-divider"></div>
@@ -169,6 +175,22 @@
                 </a>
             </div>
         </div>
+        
+        <!-- Claims Tracking Card -->
+        <div class="card-modern p-6 hover:shadow-lg transition-all">
+            <div class="flex items-center gap-4 mb-4">
+                <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-hand-holding-usd text-purple-600 text-xl"></i>
+                </div>
+                <h3 class="heading-tertiary">Claims Tracking</h3>
+            </div>
+            <p class="text-muted mb-4">Monitor scholarship claims, track disbursements, and manage payment status.</p>
+            <div class="flex flex-col gap-2">
+                <a href="{{ route('analytics.claims') }}" class="btn-primary text-center">
+                    <i class="fas fa-chart-pie"></i>View Claims
+                </a>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -196,7 +218,8 @@
         Recent Scholars
     </h2>
     
-    <div class="card-modern overflow-hidden">
+    <!-- Desktop Table -->
+    <div class="card-modern overflow-hidden desktop-table">
         <table class="table-modern">
             <thead>
                 <tr>
@@ -233,6 +256,37 @@
                 @endforeach
             </tbody>
         </table>
+    </div>
+    
+    <!-- Mobile Cards -->
+    <div class="mobile-cards" style="display: none;">
+        @foreach($recentScholars as $scholar)
+            <div class="mobile-card">
+                <div class="mobile-card-header">
+                    <div>
+                        <div class="font-semibold text-gray-900">{{ $scholar->first_name }} {{ $scholar->last_name }}</div>
+                        <div class="text-xs text-gray-500">{{ $scholar->student_id }}</div>
+                    </div>
+                    @if($scholar->status == 'active')
+                        <span class="badge-success text-xs">Active</span>
+                    @elseif($scholar->status == 'graduated')
+                        <span class="badge-info text-xs">Graduated</span>
+                    @elseif($scholar->status == 'suspended')
+                        <span class="badge-warning text-xs">Suspended</span>
+                    @else
+                        <span class="badge-danger text-xs">{{ ucfirst($scholar->status) }}</span>
+                    @endif
+                </div>
+                <dl class="mobile-card-info">
+                    <dt>Course</dt>
+                    <dd>{{ Str::limit($scholar->course, 18) }}</dd>
+                    <dt>Amount</dt>
+                    <dd class="text-green-600 font-semibold">₱{{ number_format($scholar->scholarship_amount, 2) }}</dd>
+                    <dt>Added</dt>
+                    <dd>{{ $scholar->created_at->format('M d, Y') }}</dd>
+                </dl>
+            </div>
+        @endforeach
     </div>
 </div>
 @endif

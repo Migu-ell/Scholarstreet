@@ -27,6 +27,11 @@ class AdminAuth
                 ->with('error', 'You do not have permission to access the admin dashboard.');
         }
 
-        return $next($request);
+        // Prevent browser from caching pages (fixes back button after logout)
+        $response = $next($request);
+        
+        return $response->header('Cache-Control', 'no-cache, no-store, must-revalidate')
+                        ->header('Pragma', 'no-cache')
+                        ->header('Expires', '0');
     }
 }

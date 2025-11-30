@@ -13,10 +13,20 @@ class StudentMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (!$request->user() || !$request->user()->isStudent()) {
-            abort(403, 'Unauthorized access. Student login required.');
+        if (!$request->user()) {
+            return redirect()->route('login')
+                ->with('error', 'Please login to access the student portal.');
         }
 
-        return $next($request);
+        if (!$request->user()->isStudent()) {
+            abort(403, 'This page is for students only.');
+        }
+
+        // Prevent browser from caching pages (fixes back button after logout)
+        $response = $next($request);
+        
+        return $response->header('Cache-Control', 'no-cache, no-store, must-revalidate')
+                        ->header('Pragma', 'no-cache')
+                        ->header('Expires', '0');
     }
 }

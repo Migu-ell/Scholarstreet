@@ -4,40 +4,96 @@
 
 @section('content')
     <div class="bg-[#d10000] text-white rounded-lg p-6 mb-6 shadow-sm">
-        <h1 class="text-2xl font-semibold flex items-center gap-2">Scholar Analytics & Location Tracking</h1>
-        <p class="text-red-100">Comprehensive analytics with geographic distribution and statistical charts</p>
+        <h1 class="text-2xl font-semibold flex items-center gap-2">Scholar Analytics & Reports</h1>
+        <p class="text-red-100">Filter scholars by category and export reports for printing</p>
     </div>
 
-    <!-- Search & Export Controls -->
+    <!-- Filter Controls -->
     <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
-        <div class="flex flex-col md:flex-row gap-4 items-end">
-            <!-- Search Input -->
-            <div class="flex-1">
-                <label class="block text-sm font-medium text-gray-700 mb-2">🔍 Search Scholars</label>
-                <input
-                    type="text"
-                    id="searchInput"
-                    placeholder="Search by name, city, province, or address..."
-                    value="{{ $searchTerm ?? '' }}"
-                    class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#009933]"
-                >
-                <p class="text-xs text-gray-500 mt-1">Results update automatically as you type</p>
+        <form method="GET" action="{{ route('analytics.locations') }}" id="filterForm">
+            <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-4">
+                <!-- City/Municipality Filter -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">🏙️ City/Municipality</label>
+                    <select name="city" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#d10000] text-sm">
+                        <option value="">All Cities</option>
+                        @foreach($filterOptions['cities'] as $city)
+                            <option value="{{ $city }}" {{ $currentFilters['city'] == $city ? 'selected' : '' }}>{{ $city }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <!-- Year Level Filter -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">📅 Year Level</label>
+                    <select name="year_level" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#d10000] text-sm">
+                        <option value="">All Year Levels</option>
+                        @foreach($filterOptions['year_levels'] as $year)
+                            <option value="{{ $year }}" {{ $currentFilters['year_level'] == $year ? 'selected' : '' }}>Year {{ $year }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <!-- Course Filter -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">📚 Course</label>
+                    <select name="course" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#d10000] text-sm">
+                        <option value="">All Courses</option>
+                        @foreach($filterOptions['courses'] as $course)
+                            <option value="{{ $course }}" {{ $currentFilters['course'] == $course ? 'selected' : '' }}>{{ $course }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <!-- Scholarship Type Filter -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">🎓 Scholarship Type</label>
+                    <select name="scholarship_type" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#d10000] text-sm">
+                        <option value="">All Types</option>
+                        @foreach($filterOptions['scholarship_types'] as $type)
+                            <option value="{{ $type }}" {{ $currentFilters['scholarship_type'] == $type ? 'selected' : '' }}>{{ $type }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <!-- Status Filter -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">📊 Status</label>
+                    <select name="status" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#d10000] text-sm">
+                        <option value="">All Status</option>
+                        <option value="active" {{ $currentFilters['status'] == 'active' ? 'selected' : '' }}>Active</option>
+                        <option value="graduated" {{ $currentFilters['status'] == 'graduated' ? 'selected' : '' }}>Graduated</option>
+                    </select>
+                </div>
             </div>
 
-            <!-- Export Button -->
-            <div>
-                <button
-                    id="exportBtn"
-                    class="inline-flex items-center gap-2 bg-[#009933] hover:bg-[#007722] text-white px-6 py-2.5 rounded-md font-medium whitespace-nowrap"
-                >
+            <div class="flex flex-wrap gap-3 items-center justify-between">
+                <div class="flex gap-2">
+                    <button type="submit" class="inline-flex items-center gap-2 bg-[#d10000] hover:bg-[#b10000] text-white px-4 py-2 rounded-md font-medium text-sm">
+                        <i class="fas fa-filter"></i> Apply Filters
+                    </button>
+                    <a href="{{ route('analytics.locations') }}" class="inline-flex items-center gap-2 bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-md font-medium text-sm">
+                        <i class="fas fa-times"></i> Clear
+                    </a>
+                </div>
+
+                <!-- Export Button -->
+                <button type="button" id="exportBtn" class="inline-flex items-center gap-2 bg-[#009933] hover:bg-[#007722] text-white px-6 py-2 rounded-md font-medium">
                     📥 Export / Print
                 </button>
             </div>
-        </div>
+        </form>
 
         <!-- Results Count -->
-        <div id="resultsCount" class="mt-4 text-sm text-gray-600">
-            <strong>Showing:</strong> <span id="countText">{{ $scholars->count() }} scholars ({{ $scholarsWithLocation->count() }} with location data)</span>
+        <div id="resultsCount" class="mt-4 pt-4 border-t border-gray-200">
+            <div class="flex items-center gap-4 text-sm">
+                <span class="font-semibold text-gray-700">Showing:</span>
+                <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full">{{ $scholars->count() }} scholars</span>
+                <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full">{{ $scholarsWithLocation->count() }} with location data</span>
+                @if(array_filter($currentFilters))
+                    <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full">Filtered</span>
+                @endif
+            </div>
         </div>
     </div>
 
@@ -50,7 +106,30 @@
             </div>
 
             <form id="exportForm" action="{{ route('analytics.locations.export') }}" method="GET" target="_blank">
-                <input type="hidden" name="search" id="exportSearch" value="{{ $searchTerm ?? '' }}">
+                <!-- Pass current filters -->
+                <input type="hidden" name="city" value="{{ $currentFilters['city'] }}">
+                <input type="hidden" name="year_level" value="{{ $currentFilters['year_level'] }}">
+                <input type="hidden" name="course" value="{{ $currentFilters['course'] }}">
+                <input type="hidden" name="scholarship_type" value="{{ $currentFilters['scholarship_type'] }}">
+                <input type="hidden" name="status" value="{{ $currentFilters['status'] }}">
+
+                <!-- Current Filter Summary -->
+                @if(array_filter($currentFilters))
+                <div class="mb-4 p-3 bg-blue-50 rounded-lg">
+                    <p class="text-sm text-blue-800 font-medium mb-1">Active Filters:</p>
+                    <div class="flex flex-wrap gap-2 text-xs">
+                        @if($currentFilters['city'])<span class="bg-blue-200 text-blue-800 px-2 py-1 rounded">City: {{ $currentFilters['city'] }}</span>@endif
+                        @if($currentFilters['year_level'])<span class="bg-blue-200 text-blue-800 px-2 py-1 rounded">Year {{ $currentFilters['year_level'] }}</span>@endif
+                        @if($currentFilters['course'])<span class="bg-blue-200 text-blue-800 px-2 py-1 rounded">{{ $currentFilters['course'] }}</span>@endif
+                        @if($currentFilters['scholarship_type'])<span class="bg-blue-200 text-blue-800 px-2 py-1 rounded">{{ $currentFilters['scholarship_type'] }}</span>@endif
+                        @if($currentFilters['status'])<span class="bg-blue-200 text-blue-800 px-2 py-1 rounded">{{ ucfirst($currentFilters['status']) }}</span>@endif
+                    </div>
+                </div>
+                @else
+                <div class="mb-4 p-3 bg-gray-50 rounded-lg">
+                    <p class="text-sm text-gray-600">Exporting <strong>all {{ $scholars->count() }} scholars</strong>. Use filters above to narrow down results.</p>
+                </div>
+                @endif
 
                 <!-- Format Selection -->
                 <div class="mb-6">
@@ -88,7 +167,15 @@
                             <span class="text-sm">Phone Number</span>
                         </label>
                         <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" name="columns[]" value="location" checked class="text-[#009933]">
+                            <input type="checkbox" name="columns[]" value="course" checked class="text-[#009933]">
+                            <span class="text-sm">Course</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" name="columns[]" value="year_level" checked class="text-[#009933]">
+                            <span class="text-sm">Year Level</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" name="columns[]" value="location" class="text-[#009933]">
                             <span class="text-sm">Full Address</span>
                         </label>
                         <label class="flex items-center gap-2 cursor-pointer">
@@ -100,7 +187,7 @@
                             <span class="text-sm">Province</span>
                         </label>
                         <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" name="columns[]" value="scholarship_type" class="text-[#009933]">
+                            <input type="checkbox" name="columns[]" value="scholarship_type" checked class="text-[#009933]">
                             <span class="text-sm">Scholarship Type</span>
                         </label>
                         <label class="flex items-center gap-2 cursor-pointer">
@@ -108,7 +195,7 @@
                             <span class="text-sm">Amount</span>
                         </label>
                         <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" name="columns[]" value="status" class="text-[#009933]">
+                            <input type="checkbox" name="columns[]" value="status" checked class="text-[#009933]">
                             <span class="text-sm">Status</span>
                         </label>
                         <label class="flex items-center gap-2 cursor-pointer">
@@ -132,6 +219,16 @@
     </div>
 
     <!-- Charts Section -->
+    @if($isFiltered ?? false)
+    <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+        <p class="text-sm text-blue-800">
+            <i class="fas fa-info-circle mr-1"></i>
+            Charts below show data for <strong>{{ $scholars->count() }} filtered scholar(s)</strong> only.
+            <a href="{{ route('analytics.locations') }}" class="underline ml-1">Clear filters</a> to see all data.
+        </p>
+    </div>
+    @endif
+
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         <!-- Status Distribution Chart -->
         <div class="bg-white rounded-lg shadow-sm p-6">
@@ -387,45 +484,6 @@
             });
         }
 
-        // Search functionality
-        let searchTimeout;
-        const searchInput = document.getElementById('searchInput');
-        const contentArea = document.getElementById('contentArea');
-        const countText = document.getElementById('countText');
-        const initialSearchTerm = searchInput.dataset.initialSearch || '';
-
-        searchInput.addEventListener('input', function() {
-            clearTimeout(searchTimeout);
-            const query = this.value.trim();
-
-            searchTimeout = setTimeout(() => {
-                performSearch(query);
-            }, 800);
-        });
-
-        async function performSearch(query) {
-            try {
-                const currentSearch = new URLSearchParams(window.location.search).get('search') || '';
-                
-                if (query === currentSearch) {
-                    return;
-                }
-
-                const url = new URL(window.location.href);
-                
-                if (query === '') {
-                    url.searchParams.delete('search');
-                } else {
-                    url.searchParams.set('search', query);
-                }
-
-                window.location.href = url.toString();
-
-            } catch (error) {
-                console.error('Search error:', error);
-            }
-        }
-
         // Export modal
         const exportBtn = document.getElementById('exportBtn');
         const exportModal = document.getElementById('exportModal');
@@ -448,6 +506,14 @@
             if (e.target === exportModal) {
                 exportModal.classList.add('hidden');
             }
+        });
+
+        // Auto-submit filter on change (optional - for instant filtering)
+        document.querySelectorAll('#filterForm select').forEach(select => {
+            select.addEventListener('change', () => {
+                // Optional: auto-submit on change
+                // document.getElementById('filterForm').submit();
+            });
         });
     </script>
 @endsection

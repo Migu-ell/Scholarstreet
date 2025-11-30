@@ -293,11 +293,11 @@
 
                 <div class="divider">or</div>
 
-                <!-- Google Sign In for Students 
+                <!-- Google Sign In for Students -->
                 <a href="{{ route('auth.google') }}" class="btn-google">
                     <i class="fab fa-google"></i>
                     Sign in with Google
-                </a> -->
+                </a>
 
                 <!-- Login with OTP -->
                 <button id="openOtp" class="btn-otp">

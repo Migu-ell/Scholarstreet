@@ -4,9 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
 
 class ScholarshipClaim extends Model
 {
+    use LogsActivity;
+
     protected $fillable = [
         'student_id',
         'scholarship_id',
@@ -21,6 +25,16 @@ class ScholarshipClaim extends Model
         'semester' => 'integer',
         'year' => 'integer',
     ];
+
+    // Activity Log Configuration
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['claim_status', 'amount_received', 'semester', 'year'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->setDescriptionForEvent(fn(string $eventName) => "Scholarship claim was {$eventName}");
+    }
 
     /**
      * Get the student associated with this claim.

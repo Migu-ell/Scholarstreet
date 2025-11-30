@@ -170,6 +170,13 @@ class AccountSettingsController extends Controller
             Session::forget(['pending_email_change', 'otp_purpose']);
 
             return redirect()->route('account.settings')->with('success', 'Email changed successfully!');
+        
+        } elseif ($purpose === 'phone_change') {
+            $newPhone = Session::get('pending_phone_change');
+            $admin->update(['phone_number' => $newPhone]);
+            Session::forget(['pending_phone_change', 'otp_purpose']);
+
+            return redirect()->route('account.settings')->with('success', 'Phone number changed successfully!');
         }
 
         return back()->withErrors(['error' => 'Unknown verification purpose.']);
@@ -188,9 +195,29 @@ class AccountSettingsController extends Controller
             return back()->withErrors(['current_password' => 'Current password is incorrect.']);
         }
 
-        $admin->update(['phone_number' => $request->phone_number]);
+        // Check if phone number is the same
+        if ($admin->phone_number === $request->phone_number) {
+            return back()->withErrors(['phone_number' => 'This is already your current phone number.']);
+        }
 
-        return back()->with('success', 'Phone number updated successfully!');
+        // Generate OTP and send to the NEW phone number
+        try {
+            $otp = OtpCode::createForUser($admin->id, 'phone_change');
+        } catch (\Exception $e) {
+            return back()->withErrors(['rate_limit' => $e->getMessage()]);
+        }
+
+        // Send OTP to NEW phone number to verify ownership
+        $message = "ScholarStreet Security Code: {$otp->code}. Valid for 5 minutes. Do not share this code.";
+        SendOtpSMS::dispatch($request->phone_number, $message);
+
+        // Store pending phone change
+        $request->session()->put('pending_phone_change', $request->phone_number);
+        $request->session()->put('otp_purpose', 'phone_change');
+        $request->session()->save();
+
+        return redirect()->route('account.verify-otp')
+            ->with('success', "OTP code is being sent to {$request->phone_number}. Please verify to complete the change.");
     }
 
     public function updateEmail(Request $request)
@@ -260,8 +287,13 @@ class AccountSettingsController extends Controller
                     'name' => $admin->name
                 ])->render();
                 SendOtpEmail::dispatch($admin->email, $subject, $content);
+            } elseif ($purpose === 'phone_change') {
+                // Send to the NEW phone number (stored in session)
+                $newPhone = Session::get('pending_phone_change');
+                $message = "ScholarStreet Security Code: {$otp->code}. Valid for 5 minutes. Do not share this code.";
+                SendOtpSMS::dispatch($newPhone, $message);
             } else {
-                // Send via SMS (username_change, password_change)
+                // Send via SMS to current phone (username_change, password_change)
                 $message = "ScholarStreet Security Code: {$otp->code}. Valid for 5 minutes. Do not share this code.";
                 SendOtpSMS::dispatch($admin->phone_number, $message);
             }

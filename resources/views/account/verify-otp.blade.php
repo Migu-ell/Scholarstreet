@@ -23,6 +23,8 @@
             Enter the 6-digit code sent to your 
             @if($purpose === 'email_change')
                 email
+            @elseif($purpose === 'phone_change')
+                new phone number
             @else
                 phone
             @endif

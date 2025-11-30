@@ -24,11 +24,21 @@ class NotificationController extends Controller
     /**
      * Display a listing of notifications
      */
-    public function index()
+    public function index(Request $request)
     {
-        // Removed with('scholar') since notifications now store recipients array instead of single scholar relation
-        $notifications = Notification::orderBy('created_at', 'desc')
-            ->paginate(15);
+        $query = Notification::orderBy('created_at', 'desc');
+        
+        // Filter by type (sms/email)
+        if ($request->filled('type')) {
+            $query->where('type', $request->type);
+        }
+        
+        // Filter by status (sent/failed/pending)
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+        
+        $notifications = $query->paginate(10)->withQueryString();
 
         return view('notifications.index', compact('notifications'));
     }
