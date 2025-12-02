@@ -85,7 +85,7 @@ Route::get('/analytics/locations/export', [AnalyticsController::class, 'exportLo
 
 // Activity Logs Routes (Spatie Activity Log)
 Route::get('/activity', function () {
-    $query = \Spatie\Activitylog\Models\Activity::with('causer')->latest();
+    $query = \Spatie\Activitylog\Models\Activity::with(['causer'])->latest();
     
     // Apply filters
     if (request('subject_type')) {
@@ -113,12 +113,29 @@ Route::get('/activity', function () {
     
     $activities = $query->paginate(20);
     
-    // Get stats
+    // Get stats period (default to today)
+    $statsPeriod = request('stats_period', 'today');
+    $statsQuery = \Spatie\Activitylog\Models\Activity::query();
+    
+    switch ($statsPeriod) {
+        case 'today':
+            $statsQuery->whereDate('created_at', today());
+            break;
+        case 'week':
+            $statsQuery->where('created_at', '>=', now()->startOfWeek());
+            break;
+        case 'month':
+            $statsQuery->where('created_at', '>=', now()->startOfMonth());
+            break;
+        // 'all' = no filter
+    }
+    
     $stats = [
-        'total' => \Spatie\Activitylog\Models\Activity::count(),
-        'created' => \Spatie\Activitylog\Models\Activity::where('event', 'created')->count(),
-        'updated' => \Spatie\Activitylog\Models\Activity::where('event', 'updated')->count(),
-        'deleted' => \Spatie\Activitylog\Models\Activity::where('event', 'deleted')->count(),
+        'total' => (clone $statsQuery)->count(),
+        'created' => (clone $statsQuery)->where('event', 'created')->count(),
+        'updated' => (clone $statsQuery)->where('event', 'updated')->count(),
+        'deleted' => (clone $statsQuery)->where('event', 'deleted')->count(),
+        'period' => $statsPeriod,
     ];
     
     // Get users for filter dropdown
@@ -520,12 +537,12 @@ Route::post('/claims/bulk-update', function () {
     ]);
 })->name('claims.bulk-update');
 
-// Notification Routes
-Route::resource('notifications', NotificationController::class);
+// Notification Routes - Specific routes MUST come before the resource route
+Route::get('notifications/sms-balance', [NotificationController::class, 'checkSMSBalance'])->name('notifications.sms-balance');
 Route::post('notifications/bulk/delete', [NotificationController::class, 'bulkDelete'])->name('notifications.bulk-delete');
 Route::post('notifications/quick-announcement', [NotificationController::class, 'quickAnnouncement'])->name('notifications.quick-announcement');
 Route::post('notifications/quick-sms', [NotificationController::class, 'quickSMSAnnouncement'])->name('notifications.quick-sms');
-Route::get('notifications/sms-balance', [NotificationController::class, 'checkSMSBalance'])->name('notifications.sms-balance');
+Route::resource('notifications', NotificationController::class);
 Route::get('notifications/{notification}/recipients', [NotificationController::class, 'getRecipients'])->name('notifications.recipients');
 
 // SMS Settings

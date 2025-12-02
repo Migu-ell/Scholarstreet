@@ -9,7 +9,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use App\Models\Notification;
 use App\Models\Scholar;
-use App\Services\UnifiedSMSService;
+use App\Services\IProgSMSService;
 use App\Services\SendGridEmailService;
 use Illuminate\Support\Facades\Log;
 
@@ -35,7 +35,7 @@ class SendBulkNotification implements ShouldQueue
     /**
      * Execute the job.
      */
-    public function handle(UnifiedSMSService $smsService, SendGridEmailService $emailService)
+    public function handle(IProgSMSService $smsService, SendGridEmailService $emailService)
     {
         $notification = Notification::find($this->notificationId);
 

@@ -37,9 +37,9 @@
         $scholarsWithoutLocation = \App\Models\Scholar::whereNull('latitude')->whereNull('longitude')->whereNotNull('address')->where('address', '!=', '')->count();
     @endphp
     @if($scholarsWithoutLocation > 0)
-        <form action="{{ route('scholars.bulk-retry-geocoding') }}" method="POST" style="display: inline;" onsubmit="return confirm('This will retry geocoding for {{ $scholarsWithoutLocation }} scholar(s) without location data. This may take a few seconds. Continue?')">
+        <form action="{{ route('scholars.bulk-retry-geocoding') }}" method="POST" style="display: inline;" id="geocodingForm">
             @csrf
-            <button type="submit" class="btn-secondary text-orange-600 border-orange-300 hover:bg-orange-50">
+            <button type="button" onclick="confirmGeocoding({{ $scholarsWithoutLocation }})" class="btn-secondary text-orange-600 border-orange-300 hover:bg-orange-50">
                 <i class="fas fa-map-marker-alt"></i>Fix {{ $scholarsWithoutLocation }} Location(s)
             </button>
         </form>
@@ -357,22 +357,41 @@
         const ids = Array.from(checkboxes).map(cb => cb.value);
 
         if (ids.length === 0) {
-            alert('Please select at least one scholar.');
+            showWarning('Please select at least one scholar.', 'No Selection');
             return;
         }
 
         const message = action === 'graduate' 
             ? `Mark ${ids.length} scholar(s) as graduated?`
             : `Delete ${ids.length} scholar(s)? This cannot be undone.`;
+        
+        const icon = action === 'graduate' ? 'question' : 'warning';
+        const confirmText = action === 'graduate' ? 'Yes, Graduate' : 'Yes, Delete';
 
-        if (confirm(message)) {
-            document.getElementById('scholarIds').value = ids.join(',');
-            document.getElementById('actionType').value = action;
-            document.getElementById('bulkActionForm').action = action === 'graduate' 
-                ? '{{ route("scholars.bulk-graduate") }}'
-                : '{{ route("scholars.bulk-delete") }}';
-            document.getElementById('bulkActionForm').submit();
-        }
+        showConfirm(message, 'Confirm Action', confirmText, 'Cancel', icon).then((result) => {
+            if (result.isConfirmed) {
+                document.getElementById('scholarIds').value = ids.join(',');
+                document.getElementById('actionType').value = action;
+                document.getElementById('bulkActionForm').action = action === 'graduate' 
+                    ? '{{ route("scholars.bulk-graduate") }}'
+                    : '{{ route("scholars.bulk-delete") }}';
+                document.getElementById('bulkActionForm').submit();
+            }
+        });
+    }
+
+    function confirmGeocoding(count) {
+        showConfirm(
+            `This will retry geocoding for ${count} scholar(s) without location data. This may take a few seconds. Continue?`,
+            'Retry Geocoding',
+            'Yes, Continue',
+            'Cancel',
+            'question'
+        ).then((result) => {
+            if (result.isConfirmed) {
+                document.getElementById('geocodingForm').submit();
+            }
+        });
     }
 </script>
 @endsection

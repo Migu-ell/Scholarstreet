@@ -10,6 +10,8 @@
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     @stack('styles')
 </head>
 <body class="bg-gray-50 min-h-screen flex flex-col">
@@ -200,6 +202,135 @@
                 }
             }
         });
+
+        // ==========================================
+        // SweetAlert2 Global Helper Functions
+        // ==========================================
+        
+        // Success alert
+        function showSuccess(message, title = 'Success!') {
+            return Swal.fire({
+                icon: 'success',
+                title: title,
+                text: message,
+                confirmButtonColor: '#4f46e5'
+            });
+        }
+
+        // Error alert
+        function showError(message, title = 'Error!') {
+            return Swal.fire({
+                icon: 'error',
+                title: title,
+                text: message,
+                confirmButtonColor: '#dc2626'
+            });
+        }
+
+        // Warning alert
+        function showWarning(message, title = 'Warning!') {
+            return Swal.fire({
+                icon: 'warning',
+                title: title,
+                text: message,
+                confirmButtonColor: '#f59e0b'
+            });
+        }
+
+        // Info alert
+        function showInfo(message, title = 'Info') {
+            return Swal.fire({
+                icon: 'info',
+                title: title,
+                text: message,
+                confirmButtonColor: '#4f46e5'
+            });
+        }
+
+        // Confirm dialog (returns promise)
+        function showConfirm(message, title = 'Are you sure?', confirmText = 'Yes', cancelText = 'Cancel', icon = 'warning') {
+            return Swal.fire({
+                icon: icon,
+                title: title,
+                text: message,
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: confirmText,
+                cancelButtonText: cancelText
+            });
+        }
+
+        // Delete confirm dialog
+        function confirmDelete(message = 'This action cannot be undone!', title = 'Delete?') {
+            return Swal.fire({
+                icon: 'warning',
+                title: title,
+                text: message,
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: '<i class="fas fa-trash mr-2"></i>Yes, delete it!',
+                cancelButtonText: 'Cancel'
+            });
+        }
+
+        // Toast notification (auto-close)
+        function showToast(message, icon = 'success', position = 'top-end') {
+            const Toast = Swal.mixin({
+                toast: true,
+                position: position,
+                showConfirmButton: false,
+                timer: 3000,
+                timerProgressBar: true,
+                didOpen: (toast) => {
+                    toast.addEventListener('mouseenter', Swal.stopTimer);
+                    toast.addEventListener('mouseleave', Swal.resumeTimer);
+                }
+            });
+            return Toast.fire({ icon: icon, title: message });
+        }
     </script>
+
+    <!-- Laravel Flash Messages with SweetAlert -->
+    @if(session('success'))
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            showSuccess("{{ session('success') }}");
+        });
+    </script>
+    @endif
+
+    @if(session('error'))
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            showError("{{ session('error') }}");
+        });
+    </script>
+    @endif
+
+    @if(session('warning'))
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            showWarning("{{ session('warning') }}");
+        });
+    </script>
+    @endif
+
+    @if(session('info'))
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            showInfo("{{ session('info') }}");
+        });
+    </script>
+    @endif
+
+    @if($errors->any())
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            showError("{{ $errors->first() }}");
+        });
+    </script>
+    @endif
 </body>
 </html>

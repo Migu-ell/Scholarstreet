@@ -7,7 +7,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use App\Services\UnifiedSMSService;
+use App\Services\IProgSMSService;
 use Illuminate\Support\Facades\Log;
 
 class SendOtpSMS implements ShouldQueue
@@ -32,7 +32,7 @@ class SendOtpSMS implements ShouldQueue
     /**
      * Execute the job.
      */
-    public function handle(UnifiedSMSService $smsService)
+    public function handle(IProgSMSService $smsService)
     {
         Log::info('SendOtpSMS job started', [
             'phone' => $this->phone,

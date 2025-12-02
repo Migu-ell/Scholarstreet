@@ -614,7 +614,7 @@ document.getElementById('notificationForm').addEventListener('submit', function(
     const recipientInputs = document.querySelectorAll('input[name="recipients[]"]');
     if (recipientInputs.length === 0) {
         e.preventDefault();
-        alert('Please select at least one recipient before sending the notification.');
+        showWarning('Please select at least one recipient before sending the notification.', 'No Recipients Selected');
         return false;
     }
 });
@@ -679,7 +679,28 @@ document.getElementById('subject').addEventListener('input', updatePreview);
 document.getElementById('message').addEventListener('input', updatePreview);
 
 function checkSMSBalance() {
-    alert('SMS Balance feature coming soon!');
+    const btn = event.target.closest('button');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Checking...';
+    btn.disabled = true;
+    
+    fetch('{{ route("notifications.sms-balance") }}')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showSuccess(`Credits: ${data.credits}\n\n${data.message}`, `${data.provider} - Balance Check`);
+            } else {
+                showError(data.message, `${data.provider} - Error`);
+            }
+        })
+        .catch(error => {
+            showError('Error checking SMS balance. Please try again.', 'Connection Error');
+            console.error('SMS Balance Error:', error);
+        })
+        .finally(() => {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        });
 }
 </script>
 @endsection

@@ -153,10 +153,10 @@
                                 title="View Recipients">
                             <i class="fas fa-users"></i>
                         </button>
-                        <form action="{{ route('notifications.destroy', $notification) }}" method="POST" class="inline" onsubmit="return confirm('Delete this notification?')">
+                        <form action="{{ route('notifications.destroy', $notification) }}" method="POST" class="inline delete-notification-form">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="text-red-600 hover:text-red-800 font-semibold text-sm ml-2" title="Delete">
+                            <button type="button" onclick="deleteNotification(this)" class="text-red-600 hover:text-red-800 font-semibold text-sm ml-2" title="Delete">
                                 <i class="fas fa-trash"></i>
                             </button>
                         </form>
@@ -340,16 +340,26 @@
     function confirmBulkDelete() {
         const selected = Array.from(document.querySelectorAll('.notification-checkbox:checked')).map(cb => cb.value);
         if (selected.length === 0) {
-            alert('Please select at least one notification to delete.');
+            showWarning('Please select at least one notification to delete.', 'No Selection');
             return;
         }
 
-        if (!confirm(`Delete ${selected.length} notification(s)? This cannot be undone.`)) return;
+        confirmDelete(`Delete ${selected.length} notification(s)? This cannot be undone.`).then((result) => {
+            if (result.isConfirmed) {
+                const form = document.getElementById('bulkNotificationsForm');
+                document.getElementById('notificationIdsInput').value = selected.join(',');
+                form.action = '{{ route("notifications.bulk-delete") }}';
+                form.submit();
+            }
+        });
+    }
 
-        const form = document.getElementById('bulkNotificationsForm');
-        document.getElementById('notificationIdsInput').value = selected.join(',');
-        form.action = '{{ route("notifications.bulk-delete") }}';
-        form.submit();
+    function deleteNotification(btn) {
+        confirmDelete('Delete this notification?', 'Confirm Delete').then((result) => {
+            if (result.isConfirmed) {
+                btn.closest('form').submit();
+            }
+        });
     }
 </script>
 @endsection

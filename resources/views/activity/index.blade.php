@@ -20,6 +20,29 @@
         </div>
     </div>
 
+    <!-- Stats Period Selector -->
+    <div class="mb-4 flex items-center gap-2">
+        <span class="text-sm text-gray-600 font-medium">Statistics Period:</span>
+        <div class="inline-flex rounded-lg border border-gray-200 bg-white p-1">
+            <a href="{{ route('activity.index', array_merge(request()->query(), ['stats_period' => 'today'])) }}" 
+               class="px-3 py-1.5 text-sm font-medium rounded-md transition {{ ($stats['period'] ?? 'today') === 'today' ? 'bg-red-700 text-white' : 'text-gray-600 hover:bg-gray-100' }}">
+                Today
+            </a>
+            <a href="{{ route('activity.index', array_merge(request()->query(), ['stats_period' => 'week'])) }}" 
+               class="px-3 py-1.5 text-sm font-medium rounded-md transition {{ ($stats['period'] ?? 'today') === 'week' ? 'bg-red-700 text-white' : 'text-gray-600 hover:bg-gray-100' }}">
+                This Week
+            </a>
+            <a href="{{ route('activity.index', array_merge(request()->query(), ['stats_period' => 'month'])) }}" 
+               class="px-3 py-1.5 text-sm font-medium rounded-md transition {{ ($stats['period'] ?? 'today') === 'month' ? 'bg-red-700 text-white' : 'text-gray-600 hover:bg-gray-100' }}">
+                This Month
+            </a>
+            <a href="{{ route('activity.index', array_merge(request()->query(), ['stats_period' => 'all'])) }}" 
+               class="px-3 py-1.5 text-sm font-medium rounded-md transition {{ ($stats['period'] ?? 'today') === 'all' ? 'bg-red-700 text-white' : 'text-gray-600 hover:bg-gray-100' }}">
+                All Time
+            </a>
+        </div>
+    </div>
+
     <!-- Stats Cards -->
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <div class="bg-white rounded-xl shadow p-5 border-l-4 border-blue-500">
@@ -216,22 +239,65 @@
                                                     </svg>
                                                 </button>
                                             </div>
+                                            
+                                            {{-- Context Information --}}
+                                            <div class="mb-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                                                <h4 class="text-sm font-semibold text-gray-700 mb-2">📋 Activity Info</h4>
+                                                <div class="text-sm space-y-1">
+                                                    <div><span class="font-medium text-gray-600">Date:</span> {{ $activity->created_at->format('M d, Y h:i A') }}</div>
+                                                    <div><span class="font-medium text-gray-600">Action by:</span> {{ $activity->causer?->name ?? 'System' }}</div>
+                                                    <div><span class="font-medium text-gray-600">Event:</span> <span class="capitalize">{{ $activity->event }}</span></div>
+                                                    @php
+                                                        $subjectInfo = '';
+                                                        try {
+                                                            if ($activity->subject) {
+                                                                $subjectType = class_basename($activity->subject_type);
+                                                                if ($subjectType === 'ScholarshipClaim') {
+                                                                    $claim = $activity->subject;
+                                                                    $scholarName = 'Scholar';
+                                                                    $scholarshipName = 'Scholarship';
+                                                                    try {
+                                                                        // Get scholar info - prefer scholar record, fallback to user name/email
+                                                                        if ($claim->student?->scholar) {
+                                                                            $scholarName = $claim->student->scholar->full_name;
+                                                                            $scholarshipName = $claim->student->scholar->scholarship_type ?? 'Scholarship';
+                                                                        } elseif ($claim->student) {
+                                                                            $scholarName = $claim->student->name ?? $claim->student->email ?? 'Scholar';
+                                                                        }
+                                                                    } catch (\Exception $e) {}
+                                                                    $subjectInfo = "{$scholarName} - {$scholarshipName}";
+                                                                } elseif ($subjectType === 'Scholar') {
+                                                                    $subjectInfo = $activity->subject->full_name ?? 'Scholar';
+                                                                } elseif ($subjectType === 'Notification') {
+                                                                    $subjectInfo = $activity->subject->subject ?? 'Notification';
+                                                                }
+                                                            }
+                                                        } catch (\Exception $e) {
+                                                            $subjectInfo = '';
+                                                        }
+                                                    @endphp
+                                                    @if($subjectInfo)
+                                                        <div><span class="font-medium text-gray-600">Subject:</span> {{ $subjectInfo }}</div>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                            
                                             @if($activity->properties->has('old'))
                                                 <div class="mb-4">
-                                                    <h4 class="text-sm font-medium text-gray-700 mb-2">Old Values:</h4>
-                                                    <div class="bg-red-50 rounded p-3 text-sm">
+                                                    <h4 class="text-sm font-medium text-gray-700 mb-2">❌ Old Values:</h4>
+                                                    <div class="bg-red-50 rounded p-3 text-sm border border-red-200">
                                                         @foreach($activity->properties['old'] as $key => $value)
-                                                            <div class="mb-1"><span class="font-medium">{{ ucfirst(str_replace('_', ' ', $key)) }}:</span> {{ is_array($value) ? json_encode($value) : $value }}</div>
+                                                            <div class="mb-1"><span class="font-medium text-red-800">{{ ucfirst(str_replace('_', ' ', $key)) }}:</span> <span class="text-red-700">{{ is_array($value) ? json_encode($value) : $value }}</span></div>
                                                         @endforeach
                                                     </div>
                                                 </div>
                                             @endif
                                             @if($activity->properties->has('attributes'))
                                                 <div>
-                                                    <h4 class="text-sm font-medium text-gray-700 mb-2">New Values:</h4>
-                                                    <div class="bg-green-50 rounded p-3 text-sm">
+                                                    <h4 class="text-sm font-medium text-gray-700 mb-2">✅ New Values:</h4>
+                                                    <div class="bg-green-50 rounded p-3 text-sm border border-green-200">
                                                         @foreach($activity->properties['attributes'] as $key => $value)
-                                                            <div class="mb-1"><span class="font-medium">{{ ucfirst(str_replace('_', ' ', $key)) }}:</span> {{ is_array($value) ? json_encode($value) : $value }}</div>
+                                                            <div class="mb-1"><span class="font-medium text-green-800">{{ ucfirst(str_replace('_', ' ', $key)) }}:</span> <span class="text-green-700">{{ is_array($value) ? json_encode($value) : $value }}</span></div>
                                                         @endforeach
                                                     </div>
                                                 </div>

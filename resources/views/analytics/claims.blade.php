@@ -349,9 +349,15 @@ function claimsManager() {
         async bulkUpdate(status) {
             if (this.selectedIds.length === 0) return;
             
-            if (!confirm(`Are you sure you want to mark ${this.selectedIds.length} scholar(s) as ${status.replace('_', ' ')}?`)) {
-                return;
-            }
+            const result = await showConfirm(
+                `Are you sure you want to mark ${this.selectedIds.length} scholar(s) as ${status.replace('_', ' ')}?`,
+                'Confirm Status Update',
+                'Yes, Update',
+                'Cancel',
+                'question'
+            );
+            
+            if (!result.isConfirmed) return;
             
             this.loading = true;
             
@@ -375,11 +381,11 @@ function claimsManager() {
                 if (data.success) {
                     window.location.reload();
                 } else {
-                    alert(data.message || 'Failed to update');
+                    showError(data.message || 'Failed to update', 'Update Failed');
                 }
             } catch (error) {
                 console.error('Error:', error);
-                alert('An error occurred while updating');
+                showError('An error occurred while updating', 'Error');
             } finally {
                 this.loading = false;
             }

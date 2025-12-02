@@ -201,13 +201,15 @@
         }).then(r => r.json()).then(data => {
             if (data.success) {
                 link.textContent = 'Sent — check your device';
+                showToast('OTP code sent!', 'success');
                 setTimeout(() => location.reload(), 1200);
             } else {
                 link.textContent = 'Resend Code';
-                alert(data.message || 'Failed to resend');
+                showError(data.message || 'Failed to resend OTP code', 'Resend Failed');
             }
         }).catch(() => {
             link.textContent = 'Resend Code';
+            showError('Network error. Please try again.', 'Connection Error');
         });
     }
 })();

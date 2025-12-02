@@ -31,19 +31,14 @@ return [
         'api_key' => env('SENDGRID_API_KEY'),
     ],
 
-    // SMS Provider Configuration
+    // SMS Provider Configuration (iProg SMS)
     'iprog' => [
         'api_token' => env('IPROG_API_TOKEN'),
         'base_url' => env('IPROG_BASE_URL', 'https://sms.iprogtech.com/api/v1'),
     ],
 
-    'movider' => [
-        'api_key' => env('MOVIDER_API_KEY'),
-        'api_secret' => env('MOVIDER_API_SECRET'),
-    ],
-
     'sms' => [
-        'provider' => env('SMS_PROVIDER', 'both'), // iprog (primary), movider (fallback), or both
+        'provider' => env('SMS_PROVIDER', 'iprog'),
         'test_number' => env('SMS_TEST_NUMBER', '09171234567'),
     ],
 

@@ -1,0 +1,388 @@
+================================================================================
+                        SCHOLARSTREET INSTALLATION GUIDE
+                      BSU Scholarship Management System
+                              Laravel 12.x + PHP 8.2
+================================================================================
+
+PREPARED BY: [Your Group Name]
+DATE: December 2025
+
+================================================================================
+                              PREREQUISITES
+================================================================================
+
+Before installation, ensure the following software is installed:
+
+1. XAMPP v8.2 or higher
+   - Download: https://www.apachefriends.org
+   - Required Components: Apache, MySQL, PHP 8.2+
+
+2. Composer (PHP Dependency Manager)
+   - Download: https://getcomposer.org/download/
+   - Verify installation: Open terminal and run: composer --version
+
+3. Web Browser
+   - Chrome, Firefox, or Edge (latest version)
+
+4. Internet Connection
+   - Required for: Google OAuth, SendGrid Email, iProg SMS features
+
+================================================================================
+                          STEP-BY-STEP INSTALLATION
+================================================================================
+
+--------------------------------------------------------------------------------
+STEP 1: XAMPP SETUP
+--------------------------------------------------------------------------------
+1. Download XAMPP v8.2+ from https://www.apachefriends.org
+2. Run the installer and follow the prompts
+3. Install to default location: C:\xampp
+4. After installation, open XAMPP Control Panel
+5. Start Apache and MySQL services (click "Start" buttons)
+
+--------------------------------------------------------------------------------
+STEP 2: PROJECT FILES SETUP
+--------------------------------------------------------------------------------
+1. Extract the submitted ZIP file
+2. Copy the "scholarstreet" folder to: C:\xampp\htdocs\
+3. Final path should be: C:\xampp\htdocs\scholarstreet\
+
+   Verify folder structure:
+   C:\xampp\htdocs\scholarstreet\
+   ├── app\
+   ├── bootstrap\
+   ├── config\
+   ├── database\
+   ├── public\
+   ├── resources\
+   ├── routes\
+   ├── storage\
+   ├── vendor\
+   ├── .env.example
+   ├── artisan
+   ├── composer.json
+   └── ... (other files)
+
+--------------------------------------------------------------------------------
+STEP 3: ENVIRONMENT CONFIGURATION (ALREADY INCLUDED)
+--------------------------------------------------------------------------------
+The .env file is already included in the project folder with all API keys
+and configurations pre-set. No manual configuration needed!
+
+   ✓ Database settings - Ready
+   ✓ SendGrid Email API - Ready (API key included)
+   ✓ iProg SMS API - Ready (API key included)
+   ✓ Google OAuth - Ready (Client ID/Secret included)
+   ✓ Admin credentials - Ready
+
+Optional: You may open the .env file to view the settings:
+
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=dbscholarstreet
+   DB_USERNAME=root
+   DB_PASSWORD=
+
+   (DB_PASSWORD is empty - XAMPP default has no password)
+
+--------------------------------------------------------------------------------
+STEP 4: DATABASE SETUP (AUTOMATIC - Laravel Way)
+--------------------------------------------------------------------------------
+1. Open XAMPP Control Panel
+2. Ensure MySQL is running (green highlight)
+3. Open Command Prompt or PowerShell
+4. Navigate to project folder:
+
+   cd C:\xampp\htdocs\scholarstreet
+
+5. Create database and tables automatically:
+
+   ┌─────────────────────────────────────────────────────────────────────────┐
+   │  OPTION A: If database "dbscholarstreet" does NOT exist yet            │
+   │                                                                         │
+   │  Run this command:                                                      │
+   │  php artisan migrate                                                    │
+   │                                                                         │
+   │  When prompted: "The database 'dbscholarstreet' does not exist."       │
+   │  Type: yes                                                              │
+   │  Press Enter                                                            │
+   │                                                                         │
+   │  Laravel will automatically:                                            │
+   │  ✓ Create the database                                                  │
+   │  ✓ Create all required tables                                           │
+   └─────────────────────────────────────────────────────────────────────────┘
+
+   ┌─────────────────────────────────────────────────────────────────────────┐
+   │  OPTION B: If you prefer to create database manually first             │
+   │                                                                         │
+   │  1. Open browser: http://localhost/phpmyadmin                           │
+   │  2. Click "New" on the left sidebar                                     │
+   │  3. Database name: dbscholarstreet                                      │
+   │  4. Collation: utf8mb4_general_ci                                       │
+   │  5. Click "Create"                                                      │
+   │  6. Then run: php artisan migrate                                       │
+   └─────────────────────────────────────────────────────────────────────────┘
+
+--------------------------------------------------------------------------------
+STEP 5: INSTALL DEPENDENCIES
+--------------------------------------------------------------------------------
+In Command Prompt/PowerShell (still in project folder):
+
+1. Install PHP packages:
+   composer install
+
+   (Wait 2-5 minutes for download to complete)
+
+2. Generate application key:
+   php artisan key:generate
+
+3. Clear cached configurations:
+   php artisan config:clear
+   php artisan cache:clear
+   php artisan view:clear
+
+--------------------------------------------------------------------------------
+STEP 6: CREATE ADMIN ACCOUNT
+--------------------------------------------------------------------------------
+Run the database seeder to create the default admin account:
+
+   php artisan db:seed
+
+This will create:
+   - Username: Admin
+   - Email: admin@scholarstreet.com
+   - Password: scholarship2025
+
+--------------------------------------------------------------------------------
+STEP 7: START THE APPLICATION
+--------------------------------------------------------------------------------
+1. In Command Prompt/PowerShell, run:
+
+   php artisan serve
+
+2. You should see:
+   "Starting Laravel development server: http://127.0.0.1:8000"
+
+3. Open your web browser
+4. Go to: http://localhost:8000
+
+================================================================================
+                            LOGIN CREDENTIALS
+================================================================================
+
+--------------------------------------------------------------------------------
+ADMIN ACCOUNT
+--------------------------------------------------------------------------------
+   URL:      http://localhost:8000/login
+   Username: Admin
+   Password: scholarship2025
+   Role:     Administrator
+   Access:   Full system access (Dashboard, Scholars, Notifications, 
+             Analytics, Settings, Activity Logs)
+
+--------------------------------------------------------------------------------
+STUDENT ACCOUNT
+--------------------------------------------------------------------------------
+   URL:      http://localhost:8000/student/login
+   Method:   Google OAuth (Click "Continue with Google")
+   Requirement: Student's email must be registered in the scholars table
+   Role:     Student
+   Access:   Dashboard, Profile, Scholarship Status
+
+================================================================================
+                              ACCESS POINTS
+================================================================================
+
+1. Admin Login Page:
+   http://localhost:8000/login
+
+2. Student Login Page:
+   http://localhost:8000/student/login
+
+3. Admin Dashboard:
+   http://localhost:8000/dashboard
+   (Requires admin login)
+
+4. Student Dashboard:
+   http://localhost:8000/student/dashboard
+   (Requires student Google OAuth login)
+
+================================================================================
+                            SYSTEM FEATURES
+================================================================================
+
+ADMIN PANEL FEATURES:
+--------------------------------------------------------------------------------
+1. Dashboard
+   - Total scholars count with status breakdown
+   - Interactive charts (by scholarship type, year level, status)
+   - Recent scholars list
+   - Quick action buttons
+
+2. Scholar Management
+   - Add/Edit/Delete scholars
+   - View scholar profiles with location map
+   - Filter and search functionality
+   - Export to PDF
+
+3. Notifications
+   - Send SMS to scholars (via iProg SMS API)
+   - Send Email to scholars (via SendGrid API)
+   - Filter by type (SMS/Email) and status (Sent/Failed/Pending)
+   - Notification history
+
+4. Analytics
+   - Geographic distribution (OpenStreetMap integration)
+   - Scholarship statistics
+   - Export reports to PDF
+
+5. Account Settings
+   - Change username/password
+   - OTP verification for security
+   - Phone number management
+
+6. Activity Logs
+   - Track all system actions
+   - Filter by event type (Created/Updated/Deleted)
+   - User action audit trail
+
+STUDENT PORTAL FEATURES:
+--------------------------------------------------------------------------------
+1. Dashboard
+   - Personal scholarship information
+   - Claim status tracking
+
+2. Profile View
+   - View personal details
+   - Scholarship status
+
+================================================================================
+                        COMMON ISSUES & SOLUTIONS
+================================================================================
+
+--------------------------------------------------------------------------------
+ISSUE 1: "php" is not recognized as a command
+--------------------------------------------------------------------------------
+Solution:
+   - Add PHP to system PATH
+   - Or use full path: C:\xampp\php\php.exe artisan serve
+
+--------------------------------------------------------------------------------
+ISSUE 2: "composer" is not recognized as a command
+--------------------------------------------------------------------------------
+Solution:
+   - Install Composer from https://getcomposer.org/download/
+   - Restart Command Prompt after installation
+
+--------------------------------------------------------------------------------
+ISSUE 3: Database connection error
+--------------------------------------------------------------------------------
+Solution:
+   - Ensure MySQL is running in XAMPP Control Panel
+   - Verify .env file has correct settings:
+     DB_HOST=127.0.0.1
+     DB_DATABASE=dbscholarstreet
+     DB_USERNAME=root
+     DB_PASSWORD=
+
+--------------------------------------------------------------------------------
+ISSUE 4: "Class not found" or autoload error
+--------------------------------------------------------------------------------
+Solution:
+   - Run: composer install
+   - Run: composer dump-autoload
+
+--------------------------------------------------------------------------------
+ISSUE 5: 500 Internal Server Error
+--------------------------------------------------------------------------------
+Solution:
+   - Run: php artisan key:generate
+   - Run: php artisan config:clear
+   - Run: php artisan cache:clear
+   - Check storage folder permissions
+
+--------------------------------------------------------------------------------
+ISSUE 6: Styles/CSS not loading properly
+--------------------------------------------------------------------------------
+Solution:
+   - Clear browser cache (Ctrl + Shift + R)
+   - Run: php artisan view:clear
+
+--------------------------------------------------------------------------------
+ISSUE 7: Port 8000 already in use
+--------------------------------------------------------------------------------
+Solution:
+   - Use different port: php artisan serve --port=8080
+   - Then access: http://localhost:8080
+
+================================================================================
+                          QUICK COMMAND REFERENCE
+================================================================================
+
+Navigate to project folder:
+   cd C:\xampp\htdocs\scholarstreet
+
+Install dependencies:
+   composer install
+
+Create database & tables:
+   php artisan migrate
+
+Create admin account:
+   php artisan db:seed
+
+Start the server:
+   php artisan serve
+
+Clear all caches:
+   php artisan config:clear
+   php artisan cache:clear
+   php artisan view:clear
+
+One-liner setup (after .env is configured):
+   composer install; php artisan key:generate; php artisan migrate; php artisan db:seed; php artisan serve
+
+================================================================================
+                            TECHNOLOGY STACK
+================================================================================
+
+Backend:
+   - Laravel 12.x (PHP Framework)
+   - PHP 8.2
+
+Frontend:
+   - Blade Templates (Laravel templating)
+   - Tailwind CSS (Utility-first CSS)
+   - Alpine.js (Lightweight JavaScript)
+   - Chart.js (Charts and graphs)
+
+Database:
+   - MySQL (via XAMPP)
+
+External APIs:
+   - SendGrid (Email notifications)
+   - iProg SMS (SMS notifications)
+   - Google OAuth 2.0 (Student authentication)
+   - OpenStreetMap/Nominatim (Geocoding and maps)
+
+Additional Packages:
+   - Spatie Activity Log (Audit logging)
+   - Laravel DomPDF (PDF generation)
+   - Laravel Socialite (OAuth integration)
+
+================================================================================
+                            GROUP MEMBERS
+================================================================================
+
+1. _________________________________ - _________________________________
+
+2. _________________________________ - _________________________________
+
+3. _________________________________ - _________________________________
+
+4. _________________________________ - _________________________________
+
+================================================================================
+                           END OF INSTALLATION GUIDE
+================================================================================

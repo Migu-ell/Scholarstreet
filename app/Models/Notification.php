@@ -35,7 +35,18 @@ class Notification extends Model
             ->logOnly(['type', 'subject', 'status', 'success_count', 'failed_count'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
-            ->setDescriptionForEvent(fn(string $eventName) => "Notification '{$this->subject}' was {$eventName}");
+            ->setDescriptionForEvent(function(string $eventName) {
+                $subject = $this->subject ?: 'Untitled';
+                $type = $this->type ? strtoupper($this->type) : '';
+                $recipientCount = is_array($this->recipients) ? count($this->recipients) : 0;
+                
+                if ($eventName === 'created') {
+                    return "{$type} notification \"{$subject}\" sent to {$recipientCount} recipient(s)";
+                } elseif ($eventName === 'deleted') {
+                    return "Notification \"{$subject}\" was deleted";
+                }
+                return "Notification \"{$subject}\" was {$eventName}";
+            });
     }
 
     // Remove scholar relationship since notifications are now bulk, not per-scholar

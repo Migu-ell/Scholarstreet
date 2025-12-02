@@ -44,18 +44,18 @@
         </form>
     @endif
     @if($scholar->status == 'active')
-        <form action="{{ route('scholars.graduate', $scholar) }}" method="POST" onsubmit="return confirm('Mark this scholar as graduated?')" style="display: inline;">
+        <form action="{{ route('scholars.graduate', $scholar) }}" method="POST" id="graduateForm" style="display: inline;">
             @csrf
             @method('PATCH')
-            <button type="submit" class="btn-success">
+            <button type="button" onclick="confirmGraduate()" class="btn-success">
                 <i class="fas fa-graduation-cap"></i>Mark as Graduated
             </button>
         </form>
     @endif
-    <form action="{{ route('scholars.destroy', $scholar) }}" method="POST" onsubmit="return confirm('Delete this scholar? This cannot be undone.')" style="display: inline;">
+    <form action="{{ route('scholars.destroy', $scholar) }}" method="POST" id="deleteScholarForm" style="display: inline;">
         @csrf
         @method('DELETE')
-        <button type="submit" class="btn-danger">
+        <button type="button" onclick="confirmDeleteScholar()" class="btn-danger">
             <i class="fas fa-trash"></i>Delete Scholar
         </button>
     </form>
@@ -211,4 +211,30 @@
     </div>
 @endif
 
+@endsection
+
+@section('scripts')
+<script>
+    function confirmGraduate() {
+        showConfirm(
+            'Mark this scholar as graduated?',
+            'Confirm Graduation',
+            'Yes, Graduate',
+            'Cancel',
+            'question'
+        ).then((result) => {
+            if (result.isConfirmed) {
+                document.getElementById('graduateForm').submit();
+            }
+        });
+    }
+
+    function confirmDeleteScholar() {
+        confirmDelete('Delete this scholar? This cannot be undone.', 'Delete Scholar').then((result) => {
+            if (result.isConfirmed) {
+                document.getElementById('deleteScholarForm').submit();
+            }
+        });
+    }
+</script>
 @endsection

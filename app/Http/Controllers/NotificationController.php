@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Notification;
 use App\Models\Scholar;
-use App\Services\UnifiedSMSService;
+use App\Services\IProgSMSService;
 use App\Services\SendGridEmailService;
 use App\Jobs\SendBulkNotification;
 use Illuminate\Http\Request;
@@ -15,7 +15,7 @@ class NotificationController extends Controller
     protected $smsService;
     protected $emailService;
 
-    public function __construct(UnifiedSMSService $smsService, SendGridEmailService $emailService)
+    public function __construct(IProgSMSService $smsService, SendGridEmailService $emailService)
     {
         $this->smsService = $smsService;
         $this->emailService = $emailService;
@@ -65,6 +65,27 @@ class NotificationController extends Controller
             'recipients.*' => 'exists:scholars,id',
             'send_immediately' => 'boolean'
         ]);
+
+        // Check SMS credits before sending if type includes SMS
+        if ($request->send_immediately && in_array($request->type, ['sms', 'both'])) {
+            $recipientCount = count($request->recipients);
+            $creditsResult = $this->smsService->checkCredits();
+            
+            if ($creditsResult['success']) {
+                $availableCredits = $creditsResult['credits'] ?? 0;
+                
+                // 🧪 TESTING: Uncomment line below to simulate low credits (e.g., only 2 credits)
+                 //$availableCredits = 2;
+                
+                if ($availableCredits < $recipientCount) {
+                    return redirect()->back()
+                        ->withInput()
+                        ->withErrors([
+                            'credits' => "Insufficient SMS credits! You have {$availableCredits} credits but trying to send to {$recipientCount} recipients. Please reduce recipients or top up your credits."
+                        ]);
+                }
+            }
+        }
 
         $notification = Notification::create([
             'type' => $request->type,
@@ -383,31 +404,36 @@ class NotificationController extends Controller
     }
 
     /**
-     * Check SMS balance (Unified - shows available providers)
+     * Check SMS balance from iProg API
      */
     public function checkSMSBalance()
     {
-        $provider = $this->smsService->getProvider();
-
-        $messages = [
-            'semaphore' => 'Using Semaphore SMS (₱0.50/message)',
-            'movider' => 'Using Movider SMS ($0.0065/message)',
-            'android' => 'Using Android SMS Gateway (FREE)',
-            'both' => 'Using Semaphore (primary) with Movider backup'
-        ];
-
-        $balances = [
-            'semaphore' => 'Check Semaphore portal',
-            'movider' => 'Check Movider dashboard',
-            'android' => 'Unlimited',
-            'both' => 'Check Semaphore portal'
-        ];
-
-        return response()->json([
-            'provider' => $provider,
-            'message' => $messages[$provider] ?? 'Unknown provider',
-            'balance' => $balances[$provider] ?? 'Unknown'
-        ]);
+        try {
+            $result = $this->smsService->checkCredits();
+            
+            if ($result['success']) {
+                return response()->json([
+                    'success' => true,
+                    'provider' => 'iProg SMS',
+                    'credits' => $result['credits'] ?? 0,
+                    'message' => "You have {$result['credits']} SMS credits remaining"
+                ]);
+            }
+            
+            return response()->json([
+                'success' => false,
+                'provider' => 'iProg SMS',
+                'credits' => 0,
+                'message' => $result['message'] ?? 'Failed to check balance'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'provider' => 'iProg SMS',
+                'credits' => 0,
+                'message' => 'Error checking balance: ' . $e->getMessage()
+            ]);
+        }
     }
 
     /**

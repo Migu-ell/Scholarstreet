@@ -33,7 +33,57 @@ class ScholarshipClaim extends Model
             ->logOnly(['claim_status', 'amount_received', 'semester', 'year'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
-            ->setDescriptionForEvent(fn(string $eventName) => "Scholarship claim was {$eventName}");
+            ->setDescriptionForEvent(function(string $eventName) {
+                $scholarName = $this->getScholarName();
+                $scholarshipName = $this->getScholarshipName();
+                
+                if ($eventName === 'created') {
+                    return "Claim created for {$scholarName} ({$scholarshipName})";
+                } elseif ($eventName === 'updated') {
+                    $status = $this->claim_status ?? 'updated';
+                    return "{$scholarName} marked as {$status} for {$scholarshipName}";
+                } elseif ($eventName === 'deleted') {
+                    return "Claim deleted for {$scholarName} ({$scholarshipName})";
+                }
+                return "Scholarship claim was {$eventName}";
+            });
+    }
+    
+    /**
+     * Get scholar name safely
+     */
+    protected function getScholarName(): string
+    {
+        try {
+            // Prefer scholar record full_name, then user name
+            if ($this->student?->scholar?->full_name) {
+                return $this->student->scholar->full_name;
+            }
+            // Fallback to user name (not email)
+            if ($this->student?->name && !str_contains($this->student->name, '@')) {
+                return $this->student->name;
+            }
+            return 'Scholar';
+        } catch (\Exception $e) {
+            return 'Scholar';
+        }
+    }
+    
+    /**
+     * Get scholarship name from scholar record
+     */
+    protected function getScholarshipName(): string
+    {
+        try {
+            // Get from student's scholar record
+            $scholarshipType = $this->student?->scholar?->scholarship_type;
+            if ($scholarshipType) {
+                return $scholarshipType;
+            }
+            return 'Scholarship';
+        } catch (\Exception $e) {
+            return 'Scholarship';
+        }
     }
 
     /**
@@ -45,11 +95,12 @@ class ScholarshipClaim extends Model
     }
 
     /**
-     * Get the scholarship associated with this claim.
+     * Get scholarship type name from static config
+     * Note: We don't use a database table for scholarship types
      */
-    public function scholarship(): BelongsTo
+    public function getScholarshipTypeAttribute(): ?string
     {
-        return $this->belongsTo(ScholarshipType::class, 'scholarship_id');
+        return $this->student?->scholar?->scholarship_type;
     }
 
     /**

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Session;
 use App\Models\OtpCode;
-use App\Services\UnifiedSMSService;
+use App\Services\IProgSMSService;
 use App\Services\SendGridEmailService;
 use App\Jobs\SendOtpSMS;
 use App\Jobs\SendOtpEmail;
@@ -18,7 +18,7 @@ class AccountSettingsController extends Controller
     protected $smsService;
     protected $emailService;
 
-    public function __construct(UnifiedSMSService $smsService, SendGridEmailService $emailService)
+    public function __construct(IProgSMSService $smsService, SendGridEmailService $emailService)
     {
         $this->smsService = $smsService;
         $this->emailService = $emailService;

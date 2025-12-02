@@ -51,7 +51,23 @@ class Scholar extends Model
             ->logOnly(['student_id', 'first_name', 'last_name', 'email', 'scholarship_type', 'scholarship_amount', 'status'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
-            ->setDescriptionForEvent(fn(string $eventName) => "Scholar {$this->full_name} was {$eventName}");
+            ->setDescriptionForEvent(function(string $eventName) {
+                $name = $this->full_name ?: 'Unknown';
+                $scholarship = $this->scholarship_type ?: '';
+                
+                if ($eventName === 'created') {
+                    return "Scholar {$name} was added" . ($scholarship ? " ({$scholarship})" : "");
+                } elseif ($eventName === 'updated') {
+                    // Check what changed
+                    if ($this->isDirty('status') && $this->status === 'graduated') {
+                        return "Scholar {$name} marked as graduated";
+                    }
+                    return "Scholar {$name} was updated";
+                } elseif ($eventName === 'deleted') {
+                    return "Scholar {$name} was removed from the system";
+                }
+                return "Scholar {$name} was {$eventName}";
+            });
     }
 
     // Accessors (removed notifications relationship since we now use bulk notifications)

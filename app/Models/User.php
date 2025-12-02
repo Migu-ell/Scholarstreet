@@ -64,6 +64,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Get the scholar record associated with this user (linked by email).
+     */
+    public function scholar()
+    {
+        return $this->hasOne(Scholar::class, 'email', 'email');
+    }
+
+    /**
      * Check if user is a student.
      */
     public function isStudent()
