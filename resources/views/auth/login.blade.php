@@ -297,7 +297,7 @@
                 <a href="{{ route('auth.google') }}" class="btn-google">
                     <i class="fab fa-google"></i>
                     Sign in with Google
-                </a>
+                </a> 
 
                 <!-- Login with OTP -->
                 <button id="openOtp" class="btn-otp">
@@ -313,11 +313,12 @@
     </div>
 
     <script>
-        // CSRF token refresh
+        // Refresh CSRF token periodically (every 60 minutes)
         setInterval(() => {
             fetch('{{ route("login") }}', {
                 method: 'GET',
-                credentials: 'same-origin'
+                credentials: 'same-origin',
+                cache: 'no-store'
             })
             .then(response => response.text())
             .then(html => {
@@ -325,7 +326,9 @@
                 const doc = parser.parseFromString(html, 'text/html');
                 const newToken = doc.querySelector('input[name="_token"]')?.value;
                 if (newToken) {
-                    document.querySelector('input[name="_token"]').value = newToken;
+                    document.querySelectorAll('input[name="_token"]').forEach(input => {
+                        input.value = newToken;
+                    });
                 }
             })
             .catch(err => console.log('CSRF refresh scheduled'));

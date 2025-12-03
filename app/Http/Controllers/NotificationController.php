@@ -100,7 +100,7 @@ class NotificationController extends Controller
             SendBulkNotification::dispatch($notification->id, $request->type);
 
             return redirect()->route('notifications.index')
-                ->with('success', 'Notification is being sent to ' . count($request->recipients) . ' scholars. This may take a few moments.');
+                ->with('success', 'Notification is being sent to ' . count($request->recipients) . ' scholar(s). This may take a few moments.');
         }
 
         return redirect()->route('notifications.create')

@@ -257,7 +257,7 @@ class ScholarController extends Controller
 
         return view('scholars.import-preview', [
             'data' => $parseResult['data'],
-            'errors' => $parseResult['errors'],
+            'importErrors' => $parseResult['errors'],
             'total' => $parseResult['total'],
             'valid_count' => $parseResult['valid_count'],
             'error_count' => $parseResult['error_count']

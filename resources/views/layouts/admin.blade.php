@@ -292,8 +292,8 @@
         }
     </script>
 
-    <!-- Laravel Flash Messages with SweetAlert -->
-    @if(session('success'))
+    <!-- Laravel Flash Messages with SweetAlert (disabled for login success) -->
+    @if(session('success') && !str_contains(session('success'), 'Welcome'))
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             showSuccess("{{ session('success') }}");

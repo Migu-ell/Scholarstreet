@@ -29,7 +29,7 @@
         <div class="bg-red-50 border border-red-200 rounded-lg p-6 mb-6">
             <h2 class="text-lg font-semibold text-red-800 mb-4">⚠️ Validation Errors</h2>
             <div class="space-y-4 max-h-64 overflow-y-auto">
-                @foreach ($errors as $error)
+                @foreach ($importErrors as $error)
                     <div class="bg-white p-4 rounded border border-red-200">
                         <p class="font-semibold text-red-700 mb-2">Row {{ $error['row'] }}:</p>
                         <ul class="list-disc list-inside text-sm text-red-600 space-y-1">

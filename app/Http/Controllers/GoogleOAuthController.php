@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Scholar;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Session;
 use Laravel\Socialite\Facades\Socialite;
 use Exception;
 use Illuminate\Support\Facades\File;
@@ -32,7 +33,18 @@ class GoogleOAuthController extends Controller
      */
     public function redirect()
     {
-        return Socialite::driver('google')->redirect();
+        // Clear any existing OAuth state to prevent conflicts when switching users
+        Session::forget('state');
+        
+        // If user is already logged in, logout first to ensure clean OAuth flow
+        if (Auth::check()) {
+            Auth::logout();
+            Session::flush();
+            Session::regenerate();
+        }
+        
+        // Use stateless to bypass Laravel's state verification (fixes admin->student switch issue)
+        return Socialite::driver('google')->stateless()->redirect();
     }
 
     /**
@@ -48,9 +60,10 @@ class GoogleOAuthController extends Controller
         ]);
 
         try {
-            $this->writeOAuthLog('Calling Socialite::driver(google)->user()');
+            $this->writeOAuthLog('Calling Socialite::driver(google)->stateless()->user()');
             
-            $googleUser = Socialite::driver('google')->user();
+            // Use stateless to match the redirect() method
+            $googleUser = Socialite::driver('google')->stateless()->user();
 
             $this->writeOAuthLog('SUCCESS: Got Google user', [
                 'email' => $googleUser->getEmail(),
@@ -80,6 +93,9 @@ class GoogleOAuthController extends Controller
                 if (!$user->google_id) {
                     // If existing account is admin, don't overwrite role — redirect admin to admin dashboard
                     if (method_exists($user, 'isAdmin') && $user->isAdmin()) {
+                        // Ensure fresh session before login
+                        Session::flush();
+                        Session::regenerate();
                         Auth::login($user);
                         Log::info('Logged in existing admin via OAuth', ['user_id' => $user->id]);
                         return redirect()->route('dashboard')->with('success', 'Logged in as admin.');
@@ -108,6 +124,9 @@ class GoogleOAuthController extends Controller
                 Log::info('Created new student via OAuth', ['user_id' => $user->id, 'email' => $user->email]);
             }
 
+            // Ensure fresh session before login (fixes admin->student switch issue)
+            Session::flush();
+            Session::regenerate();
             Auth::login($user);
 
             // If user is admin for some reason, send to admin dashboard. Otherwise student dashboard.
@@ -120,11 +139,13 @@ class GoogleOAuthController extends Controller
             return redirect()->route('student.dashboard.index')->with('success', 'Welcome back!');
 
         } catch (\Laravel\Socialite\Two\InvalidStateException $e) {
-            // State mismatch - session cookie issue or callback URL mismatch
+            // State mismatch - clear session and ask user to try again
             $this->writeOAuthLog('ERROR: InvalidStateException - State mismatch', [
                 'message' => $e->getMessage(),
                 'line' => $e->getLine(),
             ]);
+            Session::flush();
+            Session::regenerate();
             return redirect()->route('login')->withErrors(['error' => 'Session expired. Please try logging in again.']);
         } catch (\Exception $e) {
             // Log exception for debugging OAuth failures
