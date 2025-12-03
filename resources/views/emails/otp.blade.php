@@ -10,9 +10,7 @@
 
         <!-- Header with Logo -->
         <div style="text-align: center; padding: 40px 20px 20px;">
-            <div style="width: 100px; height: 100px; margin: 0 auto 20px; background: #2563eb; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; position: relative;">
-                <span style="font-size: 50px;">🎓</span>
-            </div>
+            <img src="{{ asset('images/logo.png') }}" alt="BatState-U Logo" style="width: 100px; height: 100px; margin: 0 auto 20px; border-radius: 50%; object-fit: contain; display: block;">
             <h1 style="margin: 0 0 8px; font-size: 28px; color: #1f2937; font-weight: 600;">ScholarStreet</h1>
             <p style="margin: 0; color: #6b7280; font-size: 14px;">Scholarship Management System</p>
         </div>

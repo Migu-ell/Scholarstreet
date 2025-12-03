@@ -33,14 +33,8 @@
             width: 120px;
             height: 120px;
             margin: 0 auto 20px;
-            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
             border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 3rem;
-            color: white;
-            box-shadow: 0 8px 25px rgba(37, 99, 235, 0.3);
+            object-fit: contain;
         }
         
         .app-name {
@@ -157,7 +151,6 @@
             .logo {
                 width: 100px;
                 height: 100px;
-                font-size: 2.5rem;
             }
             .app-name {
                 font-size: 1.5rem;
@@ -169,9 +162,7 @@
     <div class="container">
         <!-- Clean Header with Logo -->
         <div class="header">
-            <div class="logo">
-                🎓
-            </div>
+            <img src="{{ asset('images/logo.png') }}" alt="BatState-U Logo" class="logo">
             <h1 class="app-name">ScholarStreet</h1>
             <p class="tagline">Scholarship Management System</p>
         </div>
