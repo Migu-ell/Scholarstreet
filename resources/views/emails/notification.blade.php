@@ -162,7 +162,15 @@
     <div class="container">
         <!-- Clean Header with Logo -->
         <div class="header">
-            <img src="{{ asset('images/logo.png') }}" alt="BatState-U Logo" class="logo">
+            @php
+                $logoPath = public_path('images/logo.png');
+                $logoData = file_exists($logoPath) ? base64_encode(file_get_contents($logoPath)) : '';
+            @endphp
+            @if($logoData)
+                <img src="data:image/png;base64,{{ $logoData }}" alt="BatState-U Logo" class="logo">
+            @else
+                <div class="logo" style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); display: flex; align-items: center; justify-content: center; font-size: 3rem; color: white;">🎓</div>
+            @endif
             <h1 class="app-name">ScholarStreet</h1>
             <p class="tagline">Scholarship Management System</p>
         </div>
