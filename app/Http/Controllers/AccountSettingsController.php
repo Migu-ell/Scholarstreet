@@ -55,7 +55,7 @@ class AccountSettingsController extends Controller
             return back()->withErrors(['rate_limit' => $e->getMessage()]);
         }
 
-        // Queue SMS to send in background (instant response!)
+        // Queue SMS to send in background 
         $message = "ScholarStreet Security Code: {$otp->code}. Valid for 5 minutes. Do not share this code.";
         SendOtpSMS::dispatch($admin->phone_number, $message);
 
@@ -92,7 +92,7 @@ class AccountSettingsController extends Controller
             return back()->withErrors(['rate_limit' => $e->getMessage()]);
         }
 
-        // Queue SMS to send in background (instant response!)
+        // Queue SMS to send in background 
         $message = "ScholarStreet Security Code: {$otp->code}. Valid for 5 minutes. Do not share this code.";
         SendOtpSMS::dispatch($admin->phone_number, $message);
 
@@ -200,16 +200,26 @@ class AccountSettingsController extends Controller
             return back()->withErrors(['phone_number' => 'This is already your current phone number.']);
         }
 
-        // Generate OTP and send to the NEW phone number
+        // Generate OTP
         try {
             $otp = OtpCode::createForUser($admin->id, 'phone_change');
         } catch (\Exception $e) {
             return back()->withErrors(['rate_limit' => $e->getMessage()]);
         }
 
-        // Send OTP to NEW phone number to verify ownership
         $message = "ScholarStreet Security Code: {$otp->code}. Valid for 5 minutes. Do not share this code.";
-        SendOtpSMS::dispatch($request->phone_number, $message);
+
+        // If admin already has a num, send OTP to current phone to authorize change
+        // If no phone yet (first-time setup), send OTP to new phone to verify ownership
+        if ($admin->phone_number) {
+            // Existing phone → OTP to current
+            SendOtpSMS::dispatch($admin->phone_number, $message);
+            $otpDestination = "your current phone number";
+        } else {
+            // No phone yet → OTP to new, first-time setup
+            SendOtpSMS::dispatch($request->phone_number, $message);
+            $otpDestination = $request->phone_number;
+        }
 
         // Store pending phone change
         $request->session()->put('pending_phone_change', $request->phone_number);
@@ -217,7 +227,7 @@ class AccountSettingsController extends Controller
         $request->session()->save();
 
         return redirect()->route('account.verify-otp')
-            ->with('success', "OTP code is being sent to {$request->phone_number}. Please verify to complete the change.");
+            ->with('success', "OTP code is being sent to {$otpDestination}. Please verify to complete the change.");
     }
 
     public function updateEmail(Request $request)
@@ -237,14 +247,14 @@ class AccountSettingsController extends Controller
             return back()->withErrors(['email' => 'Please set up your email first.']);
         }
 
-        // Generate and send OTP to CURRENT email with rate limiting
+        // Generate and send OTP to current email with rate limiting
         try {
             $otp = OtpCode::createForUser($admin->id, 'email_change');
         } catch (\Exception $e) {
             return back()->withErrors(['rate_limit' => $e->getMessage()]);
         }
 
-        // Queue email to send in background (instant response!)
+        // Queue email to send in background
         $subject = "ScholarStreet - Email Change Verification";
         $content = view('emails.otp', [
             'code' => $otp->code,
@@ -275,7 +285,7 @@ class AccountSettingsController extends Controller
         $admin = Auth::user();
 
         try {
-            // Create new OTP (rate limiting is built into createForUser)
+            // create new otp rate limiting is built into createForUser
             $otp = OtpCode::createForUser($admin->id, $purpose);
 
             if ($purpose === 'email_change') {
@@ -288,10 +298,16 @@ class AccountSettingsController extends Controller
                 ])->render();
                 SendOtpEmail::dispatch($admin->email, $subject, $content);
             } elseif ($purpose === 'phone_change') {
-                // Send to the NEW phone number (stored in session)
-                $newPhone = Session::get('pending_phone_change');
+                // same logic as initial request - send to CURRENT phone if exists
                 $message = "ScholarStreet Security Code: {$otp->code}. Valid for 5 minutes. Do not share this code.";
-                SendOtpSMS::dispatch($newPhone, $message);
+                if ($admin->phone_number) {
+                    // Existing phone → OTP to current 
+                    SendOtpSMS::dispatch($admin->phone_number, $message);
+                } else {
+                    // No phone yet → OTP to new 
+                    $newPhone = Session::get('pending_phone_change');
+                    SendOtpSMS::dispatch($newPhone, $message);
+                }
             } else {
                 // Send via SMS to current phone (username_change, password_change)
                 $message = "ScholarStreet Security Code: {$otp->code}. Valid for 5 minutes. Do not share this code.";

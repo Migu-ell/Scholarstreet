@@ -22,7 +22,7 @@ class DashboardController extends Controller
         $recentScholars = Scholar::latest()->take(5)->get();
         $pendingNotifications = Notification::where('status', 'pending')->count();
 
-        // Claim Statistics (for current semester)
+        // Claim Statistics
         // Semester: August-December = 1st Sem, January-June = 2nd Sem
         $currentMonth = now()->month;
         $currentYear = now()->year;

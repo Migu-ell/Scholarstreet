@@ -11,7 +11,7 @@ class GeocodingService
     
     /**
      * Geocode an address to get latitude and longitude
-     * Using OpenStreetMap Nominatim API (free, no API key required)
+     * Using OpenStreetMap Nominatim API 
      * 
      * @param string $address
      * @return array|null
@@ -76,32 +76,7 @@ class GeocodingService
     }
 
     /**
-     * Calculate distance between two coordinates (in kilometers)
-     * Using Haversine formula
-     * 
-     * @param float $lat1
-     * @param float $lon1
-     * @param float $lat2
-     * @param float $lon2
-     * @return float
-     */
-    public function calculateDistance($lat1, $lon1, $lat2, $lon2)
-    {
-        $earthRadius = 6371; // Earth's radius in kilometers
-
-        $dLat = deg2rad($lat2 - $lat1);
-        $dLon = deg2rad($lon2 - $lon1);
-
-        $a = sin($dLat/2) * sin($dLat/2) + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLon/2) * sin($dLon/2);
-        $c = 2 * atan2(sqrt($a), sqrt(1-$a));
-
-        return $earthRadius * $c;
-    }
-
-    /**
      * Get scholars grouped by region for statistical analysis
-     * 
-     * @return array
      */
     public function getScholarsByRegion()
     {
@@ -171,51 +146,5 @@ class GeocodingService
         }
         
         return $regions;
-    }
-
-    /**
-     * Find scholars within a certain radius of a location
-     * 
-     * @param float $centerLat
-     * @param float $centerLon
-     * @param float $radiusKm
-     * @return array
-     */
-    public function findScholarsNearLocation($centerLat, $centerLon, $radiusKm = 50)
-    {
-        try {
-            $scholars = \App\Models\Scholar::whereNotNull('latitude')
-                ->whereNotNull('longitude')
-                ->get();
-
-            $nearbyScholars = [];
-            
-            foreach ($scholars as $scholar) {
-                $distance = $this->calculateDistance(
-                    $centerLat, 
-                    $centerLon, 
-                    $scholar->latitude, 
-                    $scholar->longitude
-                );
-                
-                if ($distance <= $radiusKm) {
-                    $nearbyScholars[] = [
-                        'scholar' => $scholar,
-                        'distance_km' => round($distance, 2)
-                    ];
-                }
-            }
-            
-            // Sort by distance
-            usort($nearbyScholars, function($a, $b) {
-                return $a['distance_km'] <=> $b['distance_km'];
-            });
-            
-            return $nearbyScholars;
-            
-        } catch (\Exception $e) {
-            Log::error('Nearby scholars search error: ' . $e->getMessage());
-            return [];
-        }
     }
 }

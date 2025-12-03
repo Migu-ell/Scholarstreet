@@ -61,7 +61,7 @@ class AnalyticsController extends Controller
         // Calculate statistics for charts based on FILTERED scholars
         $stats = $this->calculateStatistics($scholars);
 
-        // Get filter options from ALL scholars (so dropdowns always show all options)
+        // Get filter options from all scholars 
         $filterOptions = [
             'cities' => Scholar::whereNotNull('city')->distinct()->pluck('city')->sort()->values(),
             'year_levels' => Scholar::whereNotNull('year_level')->distinct()->pluck('year_level')->sort()->values(),
@@ -221,7 +221,7 @@ class AnalyticsController extends Controller
     }
 
     /**
-     * Export to PDF (generates actual PDF file using DomPDF)
+     * Export to PDF uses DomPDF
      */
     private function exportPDF($scholars, $columns, $filterDescription)
     {

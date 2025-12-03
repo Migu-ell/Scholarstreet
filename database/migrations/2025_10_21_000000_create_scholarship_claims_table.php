@@ -21,15 +21,14 @@ return new class extends Migration
             $table->year('year');
             $table->timestamps();
             
-            // Composite unique constraint: each student-scholarship combo per semester/year is unique
+            // 1 student 1 claim per sem
             $table->unique(['student_id', 'scholarship_id', 'semester', 'year'], 'uq_student_scholarship');
             
             // Foreign key: student_id
             $table->foreign('student_id')->references('id')->on('users')->cascadeOnDelete();
             
-            // Note: scholarship_id references scholarship_types but we skip the FK constraint
-            // due to MySQL compatibility issues. Application will enforce referential integrity.
-            // Index for performance
+            // scholarship types are in config not in database
+            // index for quick quey
             $table->index('scholarship_id');
         });
     }

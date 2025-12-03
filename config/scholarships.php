@@ -7,8 +7,8 @@ return [
     | Scholarship Types
     |--------------------------------------------------------------------------
     |
-    | List of available scholarship types in your university.
-    | Edit this array to add or remove scholarship types as needed.
+    | List of available scholarship types in lipa.
+    | modify as needed.
     |
     */
 

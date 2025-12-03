@@ -12,7 +12,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // MySQL doesn't allow direct enum modification, so we need to use raw SQL
+        // we added queued here
         DB::statement("ALTER TABLE notifications MODIFY COLUMN status ENUM('draft', 'queued', 'sending', 'sent', 'failed') DEFAULT 'draft'");
     }
 

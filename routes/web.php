@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Route;
 // Authentication Routes
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
-// Login via OTP (guest flow)
+// Login via otp forgot creds
 Route::post('/login/request-otp', [LoginOtpController::class, 'requestOtp'])->name('login.request-otp');
 Route::get('/login/verify-otp', [LoginOtpController::class, 'showVerify'])->name('login.verify-otp');
 Route::post('/login/verify-otp', [LoginOtpController::class, 'verifyOtp'])->name('login.verify-otp.submit');
@@ -33,7 +33,7 @@ Route::get('/auth/google', [GoogleOAuthController::class, 'redirect'])->name('au
 Route::get('/auth/google/callback', [GoogleOAuthController::class, 'callback'])->name('auth.google.callback');
 Route::post('/auth/logout', [GoogleOAuthController::class, 'logout'])->name('auth.logout');
 
-// Student public login page - redirect to main login (unified login page)
+// Student public login page - redirect to main login 
 Route::get('/student/login', function () {
     return redirect()->route('login');
 })->name('student.login');
@@ -49,8 +49,7 @@ Route::get('/', function () {
 // Protected Admin Routes - using auth check in each route
 Route::middleware(['admin.auth'])->group(function () {
 
-// Scholar Management Routes - Custom routes BEFORE resource to avoid conflicts
-// Bulk routes first (more specific paths)
+// Bulk routes first
 Route::post('scholars/bulk/graduate', [ScholarController::class, 'bulkGraduate'])->name('scholars.bulk-graduate');
 Route::post('scholars/bulk/delete', [ScholarController::class, 'bulkDelete'])->name('scholars.bulk-delete');
 Route::post('scholars/bulk/retry-geocoding', [ScholarController::class, 'bulkRetryGeocoding'])->name('scholars.bulk-retry-geocoding');
@@ -66,13 +65,13 @@ Route::patch('scholars/{scholar}/graduate', [ScholarController::class, 'graduate
 Route::post('scholars/{scholar}/retry-geocoding', [ScholarController::class, 'retryGeocoding'])->name('scholars.retry-geocoding');
 
 // Resource routes last
-Route::resource('scholars', ScholarController::class);
+Route::resource('scholars', ScholarController::class); //scholars{id}
 
-// Location Analytics Routes (Third API Integration)
+// Location Analytics Routes 
 Route::get('/analytics/locations', [AnalyticsController::class, 'locations'])->name('analytics.locations');
 Route::get('/analytics/locations/export', [AnalyticsController::class, 'exportLocation'])->name('analytics.locations.export');
 
-// Activity Logs Routes (Spatie Activity Log)
+// Activity Logs Routes spatie
 Route::get('/activity', function () {
     $query = \Spatie\Activitylog\Models\Activity::with(['causer'])->latest();
     
@@ -144,7 +143,7 @@ Route::get('/analytics/claims', function () {
     $currentYear = (int) request('academic_year', $defaultYear);
     $currentSemester = (int) request('semester', $defaultSemester);
     
-    // Get available academic years (from claims data + scholars data)
+    // Get available academic years from claims data + scholars data
     $claimYears = \App\Models\ScholarshipClaim::distinct()->pluck('year')->toArray();
     $scholarYears = \App\Models\Scholar::selectRaw('YEAR(created_at) as year')->distinct()->pluck('year')->toArray();
     $availableYears = collect(array_merge($claimYears, $scholarYears, [$defaultYear]))
@@ -153,7 +152,7 @@ Route::get('/analytics/claims', function () {
         ->sort()
         ->values();
     
-    // Get tracking start date (when system started recording)
+    // Get tracking start date 
     $trackingStartDate = \App\Models\ScholarshipClaim::min('created_at') 
         ?? \App\Models\Scholar::min('created_at') 
         ?? now();
@@ -344,7 +343,7 @@ Route::get('/analytics/claims/export', function () {
     $academicYearText = "A.Y. {$currentYear}-" . ($currentYear + 1);
     
     if ($format === 'excel') {
-        // CSV export - build content directly
+        // CSV export 
         $filename = "claims_report_{$currentYear}_{$currentSemester}.csv";
         
         $output = fopen('php://temp', 'r+');
@@ -497,6 +496,5 @@ Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard
 Route::middleware(['auth', 'student'])->group(function () {
     Route::get('/student/dashboard', [StudentDashboardController::class, 'index'])->name('student.dashboard.index');
     Route::get('/student/analytics', [StudentDashboardController::class, 'analytics'])->name('student.dashboard.analytics');
-    Route::post('/student/claims/{claim}/update', [StudentDashboardController::class, 'updateClaim'])->name('student.claims.update');
     Route::get('/student/years', [StudentDashboardController::class, 'getYears'])->name('student.years');
 });

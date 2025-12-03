@@ -22,7 +22,7 @@ class IProgSMSService
     public function sendSMS($phoneNumber, $message)
     {
         try {
-            // Format phone number (remove leading 0 if present, add 63)
+            // Format phone number remove leading 0 if present, add 63
             $formattedPhone = $this->formatPhoneNumber($phoneNumber);
 
             Log::info('iProg SMS: Attempting to send SMS', [
@@ -79,7 +79,7 @@ class IProgSMSService
     }
 
     /**
-     * Send OTP using iProg's dedicated OTP endpoint
+     * Send OTP using iProg's endpoint
      */
     public function sendOTP($phoneNumber, $customMessage = null)
     {
@@ -95,7 +95,7 @@ class IProgSMSService
                 'phone_number' => $formattedPhone,
             ];
 
-            // Add custom message if provided (must include :otp placeholder)
+            // Add custom message 
             if ($customMessage) {
                 $payload['message'] = $customMessage;
             }
@@ -248,7 +248,7 @@ class IProgSMSService
     }
 
     /**
-     * Format phone number to international format (63XXXXXXXXXX)
+     * Format phone number to format 63XXXXXXXXXX
      */
     protected function formatPhoneNumber($phoneNumber)
     {

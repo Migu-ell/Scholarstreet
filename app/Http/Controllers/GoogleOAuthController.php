@@ -28,7 +28,8 @@ class GoogleOAuthController extends Controller
             Session::regenerate();
         }
         
-        // Use stateless to bypass Laravel's state verification (fixes admin->student switch issue)
+        // Use stateless to bypass Laravel's state verification 
+        //(fixes some weird session issue only registered scholar can login anyway)
         return Socialite::driver('google')->stateless()->redirect();
     }
 
@@ -55,13 +56,13 @@ class GoogleOAuthController extends Controller
                 'google_id' => $googleUser->getId(),
             ]);
 
-            // Verify email is from allowed school domain (optional)
+            // Verify email is from allowed school domain
             if (!$this->isValidSchoolEmail($googleUser->getEmail())) {
                 Log::warning('Rejected Google email domain', ['email' => $googleUser->getEmail()]);
                 return redirect()->route('login')->withErrors(['error' => 'Please use your school email address (@g.batstate-u.edu.ph) to login.']);
             }
 
-            // SECURITY: Verify that the email belongs to a registered scholar
+            // Verify that the email belongs to a registered scholar
             $scholar = Scholar::where('email', $googleUser->getEmail())->first();
             if (!$scholar) {
                 Log::warning('OAuth attempt by non-scholar email', ['email' => $googleUser->getEmail()]);
@@ -109,7 +110,7 @@ class GoogleOAuthController extends Controller
                 Log::info('Created new student via OAuth', ['user_id' => $user->id, 'email' => $user->email]);
             }
 
-            // Ensure fresh session before login (fixes admin->student switch issue)
+            // Ensure fresh session before login 
             Session::flush();
             Session::regenerate();
             Auth::login($user);
@@ -146,7 +147,6 @@ class GoogleOAuthController extends Controller
 
     /**
      * Verify email is from allowed school domain.
-     * Customize this based on your school's domain(s).
      */
     private function isValidSchoolEmail($email)
     {
@@ -167,7 +167,7 @@ class GoogleOAuthController extends Controller
     }
 
     /**
-     * Write OAuth debug log (for troubleshooting only)
+     * Write OAuth debug log 
      */
     private function writeOAuthLog($message, $context = [])
     {

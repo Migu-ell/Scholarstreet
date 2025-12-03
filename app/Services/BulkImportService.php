@@ -120,13 +120,11 @@ class BulkImportService
     }
 
     /**
-     * Parse Excel file using built-in PHP functionality
+     * Parse Excel file - Not implemented, only CSV is supported
      */
     private function parseExcel($file)
     {
-        // For Excel files, we'll use a simple approach that reads via temporary CSV conversion
-        // Or we could use basic Excel reading via file_get_contents
-        // For now, return empty and suggest CSV
+        // Only CSV is supported - returns empty to trigger error message
         return [];
     }
 
@@ -210,10 +208,10 @@ class BulkImportService
             ];
         }
 
-        // Normalize year_level to integer
+        // year_level to integer
         $row['year_level'] = (int)$row['year_level'];
 
-        // Normalize scholarship_amount to float
+        // scholarship_amount to float
         $row['scholarship_amount'] = (float)$row['scholarship_amount'];
 
         return [

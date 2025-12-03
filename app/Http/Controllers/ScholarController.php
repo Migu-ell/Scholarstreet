@@ -433,11 +433,11 @@ class ScholarController extends Controller
             return $result;
         }
 
-        // Try extracting just the city/province part (last parts of address)
+        // Try extracting just the city/province part last parts of address
         $parts = array_map('trim', explode(',', $address));
         
         if (count($parts) >= 2) {
-            // Try last 2 parts (e.g., "Batangas City, Batangas")
+            // Try last 2 parts ex "Batangas City, Batangas"
             $simpleAddress = implode(', ', array_slice($parts, -2));
             $result = $this->geocodingService->geocodeAddress($simpleAddress);
             

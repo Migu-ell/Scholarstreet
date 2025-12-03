@@ -59,7 +59,7 @@ class ScholarshipClaim extends Model
             if ($this->student?->scholar?->full_name) {
                 return $this->student->scholar->full_name;
             }
-            // Fallback to user name (not email)
+            // Fallback to user name
             if ($this->student?->name && !str_contains($this->student->name, '@')) {
                 return $this->student->name;
             }
@@ -95,8 +95,7 @@ class ScholarshipClaim extends Model
     }
 
     /**
-     * Get scholarship type name from static config
-     * Note: We don't use a database table for scholarship types
+     * Get scholarship type name from static config folder
      */
     public function getScholarshipTypeAttribute(): ?string
     {
@@ -104,7 +103,7 @@ class ScholarshipClaim extends Model
     }
 
     /**
-     * Scope: Filter claims for a specific student.
+     * Filter claims for a specific student.
      */
     public function scopeForStudent($query, $studentId)
     {
@@ -112,7 +111,7 @@ class ScholarshipClaim extends Model
     }
 
     /**
-     * Scope: Filter claims by year.
+     * Filter claims by year.
      */
     public function scopeByYear($query, $year)
     {
@@ -120,7 +119,7 @@ class ScholarshipClaim extends Model
     }
 
     /**
-     * Scope: Filter claims by semester.
+     * Filter claims by semester.
      */
     public function scopeBySemester($query, $semester)
     {
@@ -128,7 +127,7 @@ class ScholarshipClaim extends Model
     }
 
     /**
-     * Scope: Filter claimed scholarships.
+     * Filter claimed scholarships.
      */
     public function scopeClaimed($query)
     {

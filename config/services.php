@@ -31,7 +31,7 @@ return [
         'api_key' => env('SENDGRID_API_KEY'),
     ],
 
-    // SMS Provider Configuration (iProg SMS)
+    // sms provider configuration (iProg SMS)
     'iprog' => [
         'api_token' => env('IPROG_API_TOKEN'),
         'base_url' => env('IPROG_BASE_URL', 'https://sms.iprogtech.com/api/v1'),

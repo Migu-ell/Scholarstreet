@@ -69,7 +69,7 @@ class Scholar extends Model
             });
     }
 
-    // Accessors (removed notifications relationship since we now use bulk notifications)
+    // removed notifications relationship we use bulk notifications
     protected function fullName(): Attribute
     {
         return Attribute::make(

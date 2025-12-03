@@ -36,14 +36,14 @@ class StudentDashboardController extends Controller
         $currentYear = now()->year;
         $currentSemester = now()->month <= 6 ? 1 : 2;
 
-        // Get notifications for this scholar (where they are in recipients JSON)
+        // Get notifications for this scholar where they are in recipients JSON
         $notifications = Notification::where('status', 'sent')
             ->whereJsonContains('recipients', $scholar->id)
             ->orderBy('sent_at', 'desc')
             ->take(10)
             ->get();
 
-        // Get scholarship claims for this student (if claims table is being used)
+        // Get scholarship claims for this student if claims table is being used
         $claims = collect([]);
         try {
             $claims = ScholarshipClaim::where('student_id', $user->id)
@@ -51,7 +51,7 @@ class StudentDashboardController extends Controller
                 ->orderBy('semester', 'desc')
                 ->get();
         } catch (\Exception $e) {
-            // Claims table might not have the right structure yet
+            // table doesn't exist or query failed - return empty collection
             $claims = collect([]);
         }
 
@@ -129,32 +129,6 @@ class StudentDashboardController extends Controller
             'scholar' => $scholar,
             'claimHistory' => $claimHistory,
             'stats' => $stats,
-        ]);
-    }
-
-    /**
-     * Update claim status (AJAX endpoint).
-     */
-    public function updateClaim(Request $request, $claimId)
-    {
-        $claim = ScholarshipClaim::findOrFail($claimId);
-
-        // Ensure only the student can update their own claims
-        if ($claim->student_id !== Auth::id()) {
-            return response()->json(['error' => 'Unauthorized'], 403);
-        }
-
-        $validated = $request->validate([
-            'claim_status' => 'required|in:claimed,not_claimed,pending',
-            'amount_received' => 'nullable|numeric|min:0',
-        ]);
-
-        $claim->update($validated);
-
-        return response()->json([
-            'success' => true,
-            'claim' => $claim,
-            'message' => 'Claim status updated successfully.',
         ]);
     }
 

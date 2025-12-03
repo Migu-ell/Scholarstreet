@@ -33,8 +33,8 @@ class AuthController extends Controller
         $password = $request->password;
 
         // Try to authenticate - check both 'name' field and 'email' field
-        // Admin uses 'name' field (e.g., "Admin")
-        // Students can use their email (gsuite)
+        // Admin uses 'name' field 
+        // Students use their email (gsuite)
         $user = \App\Models\User::where('name', $username)
             ->orWhere('email', $username)
             ->first();
@@ -62,7 +62,7 @@ class AuthController extends Controller
     {
         Auth::logout();
 
-        // Clear all session data to prevent dual-tab access
+        // Clear all session data
         $request->session()->flush();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

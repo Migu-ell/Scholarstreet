@@ -147,7 +147,7 @@ class BackupDatabase extends Command
     }
 
     /**
-     * Format bytes to human readable format
+     * Format bytes
      */
     private function formatBytes($bytes, $precision = 2)
     {

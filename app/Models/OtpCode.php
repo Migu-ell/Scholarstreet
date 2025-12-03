@@ -56,8 +56,7 @@ class OtpCode extends Model
 
     public static function createForUser($userId, $purpose)
     {
-        // Laravel's built-in rate limiting (industry standard)
-        // Key format: otp-request:{userId}:{purpose}
+        // Laravel's built-in rate limiting
         $rateLimitKey = "otp-request:{$userId}:{$purpose}";
         
         // Check if too many attempts (max 1 per minute)
@@ -67,7 +66,7 @@ class OtpCode extends Model
         }
 
         // Increment rate limiter
-        RateLimiter::hit($rateLimitKey, 60); // 60 seconds = 1 minute cooldown
+        RateLimiter::hit($rateLimitKey, 60); // 60 seconds 
 
         // Clean up old unused OTP codes for this user and purpose
         self::where('user_id', $userId)

@@ -96,7 +96,7 @@ class NotificationController extends Controller
         ]);
 
         if ($request->send_immediately) {
-            // Queue bulk notification to send in background (instant response!)
+            // Queue bulk notification to send in background 
             SendBulkNotification::dispatch($notification->id, $request->type);
 
             return redirect()->route('notifications.index')
@@ -189,7 +189,7 @@ class NotificationController extends Controller
     }
 
     /**
-     * Send SMS notification via Unified SMS Service
+     * Send SMS notification via iProg SMS API
      */
     private function sendSMSNotification(Notification $notification, $scholars)
     {
