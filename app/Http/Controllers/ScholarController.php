@@ -338,7 +338,13 @@ class ScholarController extends Controller
             return redirect()->route('scholars.index')->with('error', 'No scholars selected.');
         }
 
-        $count = Scholar::whereIn('id', $ids)->delete();
+        // Delete each scholar individually to trigger model events (for activity logging)
+        $scholars = Scholar::whereIn('id', $ids)->get();
+        $count = 0;
+        foreach ($scholars as $scholar) {
+            $scholar->delete();
+            $count++;
+        }
 
         return redirect()->route('scholars.index')->with('success', "Successfully deleted {$count} scholar(s)!");
     }

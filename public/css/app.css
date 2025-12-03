@@ -1,12 +1,4 @@
-/**
- * ScholarStreet - Custom Styles
- * This file contains shared styles used across the application.
- * Include this in layouts to avoid repeating CSS in blade files.
- */
-
-/* ========================================
-   BASE STYLES & DESIGN SYSTEM
-   ======================================== */
+/* design */
 
 * {
     -webkit-font-smoothing: antialiased;
@@ -20,7 +12,6 @@ body {
     letter-spacing: 0.3px;
 }
 
-/* CSS Variables (Design Tokens) */
 :root {
     --color-primary: #C62828;
     --color-primary-hover: #A91F1F;
@@ -37,9 +28,7 @@ body {
     --radius: 12px;
 }
 
-/* ========================================
-   NAVIGATION STYLES
-   ======================================== */
+/* navigation */
 
 .navbar-modern {
     background: linear-gradient(135deg, #C62828 0%, #A91F1F 100%);

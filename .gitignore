@@ -21,6 +21,7 @@
 /storage/backups
 /database/database.sqlite
 /vendor
+/REFACTOR_REFERENCE
 Homestead.json
 Homestead.yaml
 Thumbs.db

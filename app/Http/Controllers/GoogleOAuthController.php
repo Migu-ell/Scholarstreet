@@ -14,21 +14,6 @@ use Illuminate\Support\Facades\File;
 class GoogleOAuthController extends Controller
 {
     /**
-     * Write OAuth debug to a simple text file (bypasses Laravel log encoding issues)
-     */
-    private function writeOAuthLog($message, $data = [])
-    {
-        $logFile = base_path('oauth_debug.log');
-        $timestamp = now()->format('Y-m-d H:i:s');
-        $logLine = "[$timestamp] $message";
-        if (!empty($data)) {
-            $logLine .= ' | ' . json_encode($data);
-        }
-        $logLine .= "\n";
-        File::append($logFile, $logLine);
-    }
-
-    /**
      * Redirect user to Google OAuth.
      */
     public function redirect()
@@ -179,6 +164,15 @@ class GoogleOAuthController extends Controller
         $domain = strtolower(array_pop($parts));
 
         return in_array($domain, $allowedDomains, true);
+    }
+
+    /**
+     * Write OAuth debug log (for troubleshooting only)
+     */
+    private function writeOAuthLog($message, $context = [])
+    {
+        // Log to Laravel's log file instead of custom file
+        Log::debug('[OAuth] ' . $message, $context);
     }
 
     /**

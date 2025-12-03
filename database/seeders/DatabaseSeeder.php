@@ -14,7 +14,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Create admin user with credentials from .env (with secure defaults)
+        // Create admin user with credentials from .env 
         User::updateOrCreate(
             ['email' => env('ADMIN_EMAIL', 'admin@scholarstreet.com')],
             [
@@ -22,20 +22,18 @@ class DatabaseSeeder extends Seeder
                 'email' => env('ADMIN_EMAIL', 'admin@scholarstreet.com'),
                 'password' => Hash::make(env('ADMIN_PASSWORD', 'changeme123')),
                 'phone_number' => env('ADMIN_PHONE', '09171234567'),
-                'user_type' => 'admin', // CRITICAL: Mark as admin!
+                'user_type' => 'admin', //mark as admin!
             ]
         );
 
-        echo "\n✅ Admin user created/updated!\n";
+        echo "\n Admin user created\n";
         echo "   Username: " . env('ADMIN_USERNAME', 'Admin') . "\n";
         echo "   Email: " . env('ADMIN_EMAIL', 'admin@scholarstreet.com') . "\n";
         echo "   Password: (from ADMIN_PASSWORD in .env)\n";
-        echo "\n⚠️  Remember to change default password in .env!\n";
 
-        // Note: Student accounts are auto-created when:
-        // 1. Admin adds a scholar (email as username, SR-code as password)
-        // 2. Admin imports scholars via CSV (same as above)
-        // 3. Scholar logs in via Google OAuth (if their email is in scholars table)
-        // No need for a student seeder!
+        // for scholar  accounts they login when admin adds a scholar
+        // (email as username, sr-code as password) then Scholar logs in via Google OAuth
+        // via Google OAuth and use gsuite acc as username and sr-code as password
+        
     }
 }

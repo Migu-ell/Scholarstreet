@@ -49,6 +49,16 @@ class Notification extends Model
             });
     }
 
+    // Ensure the logged-in user is always captured as the causer
+    public function tapActivity(\Spatie\Activitylog\Models\Activity $activity, string $eventName)
+    {
+        // If no causer is set but we have an authenticated user, set it
+        if (!$activity->causer_id && auth()->check()) {
+            $activity->causer_id = auth()->id();
+            $activity->causer_type = get_class(auth()->user());
+        }
+    }
+
     // Remove scholar relationship since notifications are now bulk, not per-scholar
 
     // Scopes

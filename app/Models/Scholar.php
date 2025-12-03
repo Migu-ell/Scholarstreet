@@ -50,7 +50,7 @@ class Scholar extends Model
         return LogOptions::defaults()
             ->logOnly(['student_id', 'first_name', 'last_name', 'email', 'scholarship_type', 'scholarship_amount', 'status'])
             ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
+            ->useLogName('default')
             ->setDescriptionForEvent(function(string $eventName) {
                 $name = $this->full_name ?: 'Unknown';
                 $scholarship = $this->scholarship_type ?: '';
@@ -58,7 +58,6 @@ class Scholar extends Model
                 if ($eventName === 'created') {
                     return "Scholar {$name} was added" . ($scholarship ? " ({$scholarship})" : "");
                 } elseif ($eventName === 'updated') {
-                    // Check what changed
                     if ($this->isDirty('status') && $this->status === 'graduated') {
                         return "Scholar {$name} marked as graduated";
                     }

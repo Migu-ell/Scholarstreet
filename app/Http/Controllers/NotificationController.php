@@ -74,8 +74,8 @@ class NotificationController extends Controller
             if ($creditsResult['success']) {
                 $availableCredits = $creditsResult['credits'] ?? 0;
                 
-                // 🧪 TESTING: Uncomment line below to simulate low credits (e.g., only 2 credits)
-                 //$availableCredits = 2;
+                //simulate low credits
+                //$availableCredits = 2;
                 
                 if ($availableCredits < $recipientCount) {
                     return redirect()->back()

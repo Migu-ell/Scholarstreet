@@ -186,40 +186,38 @@ class AnalyticsController extends Controller
     }
 
     /**
-     * Export to Excel (CSV for now, can upgrade to Laravel Excel later)
+     * Export to Excel (CSV format)
      */
     private function exportExcel($scholars, $columns, $filterDescription)
     {
         $filename = 'scholars_' . $filterDescription . '_' . date('Y-m-d') . '.csv';
 
-        $headers = [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-        ];
+        // Build CSV content in memory
+        $output = fopen('php://temp', 'r+');
 
-        $callback = function() use ($scholars, $columns) {
-            $file = fopen('php://output', 'w');
+        // Header row
+        $headerRow = [];
+        foreach ($columns as $col) {
+            $headerRow[] = ucfirst(str_replace('_', ' ', $col));
+        }
+        fputcsv($output, $headerRow);
 
-            // Header row
-            $headerRow = [];
+        // Data rows
+        foreach ($scholars as $scholar) {
+            $row = [];
             foreach ($columns as $col) {
-                $headerRow[] = ucfirst(str_replace('_', ' ', $col));
+                $row[] = $this->getColumnValue($scholar, $col);
             }
-            fputcsv($file, $headerRow);
+            fputcsv($output, $row);
+        }
 
-            // Data rows
-            foreach ($scholars as $scholar) {
-                $row = [];
-                foreach ($columns as $col) {
-                    $row[] = $this->getColumnValue($scholar, $col);
-                }
-                fputcsv($file, $row);
-            }
+        rewind($output);
+        $content = stream_get_contents($output);
+        fclose($output);
 
-            fclose($file);
-        };
-
-        return Response::stream($callback, 200, $headers);
+        return response($content)
+            ->header('Content-Type', 'text/csv')
+            ->header('Content-Disposition', "attachment; filename=\"{$filename}\"");
     }
 
     /**

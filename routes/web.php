@@ -9,6 +9,7 @@ use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\LoginOtpController;
 use App\Http\Controllers\GoogleOAuthController;
 use App\Http\Controllers\StudentDashboardController;
+use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -31,18 +32,6 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::get('/auth/google', [GoogleOAuthController::class, 'redirect'])->name('auth.google');
 Route::get('/auth/google/callback', [GoogleOAuthController::class, 'callback'])->name('auth.google.callback');
 Route::post('/auth/logout', [GoogleOAuthController::class, 'logout'])->name('auth.logout');
-
-// Debug route to test session
-Route::get('/debug/session', function () {
-    return response()->json([
-        'session_id' => session()->getId(),
-        'session_driver' => config('session.driver'),
-        'app_url' => config('app.url'),
-        'google_redirect' => config('services.google.redirect'),
-        'authenticated' => auth()->check(),
-        'user' => auth()->user() ? ['id' => auth()->user()->id, 'email' => auth()->user()->email, 'user_type' => auth()->user()->user_type] : null,
-    ]);
-});
 
 // Student public login page - redirect to main login (unified login page)
 Route::get('/student/login', function () {
@@ -143,65 +132,6 @@ Route::get('/activity', function () {
     
     return view('activity.index', compact('activities', 'stats', 'users'));
 })->name('activity.index');
-
-// Activity Logs Export
-Route::get('/activity/export', function () {
-    $query = \Spatie\Activitylog\Models\Activity::with('causer')->latest();
-    
-    // Apply same filters
-    if (request('subject_type')) {
-        $query->where('subject_type', request('subject_type'));
-    }
-    if (request('event')) {
-        $query->where('event', request('event'));
-    }
-    if (request('causer_id')) {
-        $query->where('causer_id', request('causer_id'));
-    }
-    if (request('date_range')) {
-        switch (request('date_range')) {
-            case 'today':
-                $query->whereDate('created_at', today());
-                break;
-            case 'week':
-                $query->where('created_at', '>=', now()->startOfWeek());
-                break;
-            case 'month':
-                $query->where('created_at', '>=', now()->startOfMonth());
-                break;
-        }
-    }
-    
-    $activities = $query->get();
-    
-    $filename = "activity_logs_" . now()->format('Y-m-d') . ".csv";
-    $headers = [
-        'Content-Type' => 'text/csv',
-        'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-    ];
-    
-    $callback = function() use ($activities) {
-        $file = fopen('php://output', 'w');
-        
-        // Header
-        fputcsv($file, ['Date/Time', 'User', 'Event', 'Subject Type', 'Description']);
-        
-        foreach ($activities as $activity) {
-            fputcsv($file, [
-                $activity->created_at->format('Y-m-d H:i:s'),
-                $activity->causer ? $activity->causer->name : 'System',
-                ucfirst($activity->event ?? 'unknown'),
-                class_basename($activity->subject_type ?? ''),
-                $activity->description,
-            ]);
-        }
-        
-        fclose($file);
-    };
-    
-    return response()->stream($callback, 200, $headers);
-})->name('activity.export');
-
 // Claims Analytics Route
 Route::get('/analytics/claims', function () {
     // Semester: August-December = 1st Sem, January-June = 2nd Sem
@@ -414,50 +344,48 @@ Route::get('/analytics/claims/export', function () {
     $academicYearText = "A.Y. {$currentYear}-" . ($currentYear + 1);
     
     if ($format === 'excel') {
-        // CSV export
+        // CSV export - build content directly
         $filename = "claims_report_{$currentYear}_{$currentSemester}.csv";
-        $headers = [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-        ];
         
-        $callback = function() use ($scholars, $stats, $currentYear, $semesterText) {
-            $file = fopen('php://output', 'w');
-            
-            // Header info
-            fputcsv($file, ['Scholarship Claims Report']);
-            fputcsv($file, ["Academic Year: {$currentYear} - " . ($currentYear + 1)]);
-            fputcsv($file, ["Semester: {$semesterText}"]);
-            fputcsv($file, ["Generated: " . now()->format('F j, Y g:i A')]);
-            fputcsv($file, []);
-            
-            // Summary
-            fputcsv($file, ['Summary']);
-            fputcsv($file, ['Total Claimed', $stats['claimed']]);
-            fputcsv($file, ['Total Not Claimed', $stats['not_claimed']]);
-            fputcsv($file, ['Claimed Amount', number_format($stats['total_claimed_amount'], 2)]);
-            fputcsv($file, ['Unclaimed Amount', number_format($stats['total_unclaimed_amount'], 2)]);
-            fputcsv($file, []);
-            
-            // Data headers
-            fputcsv($file, ['Student ID', 'Full Name', 'Course', 'Year Level', 'Scholarship Type', 'Amount', 'Status']);
-            
-            foreach ($scholars as $scholar) {
-                fputcsv($file, [
-                    $scholar['student_id'],
-                    $scholar['full_name'],
-                    $scholar['course'] ?? '-',
-                    $scholar['year_level'] ?? '-',
-                    $scholar['scholarship_type'] ?? '-',
-                    number_format($scholar['scholarship_amount'] ?? 0, 2),
-                    ucfirst(str_replace('_', ' ', $scholar['claim_status'])),
-                ]);
-            }
-            
-            fclose($file);
-        };
+        $output = fopen('php://temp', 'r+');
         
-        return response()->stream($callback, 200, $headers);
+        // Header info
+        fputcsv($output, ['Scholarship Claims Report']);
+        fputcsv($output, ["Academic Year: {$currentYear} - " . ($currentYear + 1)]);
+        fputcsv($output, ["Semester: {$semesterText}"]);
+        fputcsv($output, ["Generated: " . now()->format('F j, Y g:i A')]);
+        fputcsv($output, []);
+        
+        // Summary
+        fputcsv($output, ['Summary']);
+        fputcsv($output, ['Total Claimed', $stats['claimed']]);
+        fputcsv($output, ['Total Not Claimed', $stats['not_claimed']]);
+        fputcsv($output, ['Claimed Amount', number_format($stats['total_claimed_amount'], 2)]);
+        fputcsv($output, ['Unclaimed Amount', number_format($stats['total_unclaimed_amount'], 2)]);
+        fputcsv($output, []);
+        
+        // Data headers
+        fputcsv($output, ['Student ID', 'Full Name', 'Course', 'Year Level', 'Scholarship Type', 'Amount', 'Status']);
+        
+        foreach ($scholars as $scholar) {
+            fputcsv($output, [
+                $scholar['student_id'],
+                $scholar['full_name'],
+                $scholar['course'] ?? '-',
+                $scholar['year_level'] ?? '-',
+                $scholar['scholarship_type'] ?? '-',
+                number_format($scholar['scholarship_amount'] ?? 0, 2),
+                ucfirst(str_replace('_', ' ', $scholar['claim_status'])),
+            ]);
+        }
+        
+        rewind($output);
+        $content = stream_get_contents($output);
+        fclose($output);
+        
+        return response($content)
+            ->header('Content-Type', 'text/csv')
+            ->header('Content-Disposition', "attachment; filename=\"{$filename}\"");
     }
     
     // PDF export
@@ -560,60 +488,8 @@ Route::get('/account/verify-otp', [AccountSettingsController::class, 'showOtpVer
 Route::post('/account/verify-otp', [AccountSettingsController::class, 'verifyOtp'])->name('account.verify-otp.submit');
 Route::post('/account/resend-otp', [AccountSettingsController::class, 'resendOtp'])->name('account.resend-otp');
 
-// Simple dashboard route for testing
-Route::get('/dashboard', function () {
-    $totalScholars = \App\Models\Scholar::count();
-    $activeScholars = \App\Models\Scholar::where('status', 'active')->count();
-    $graduatedScholars = \App\Models\Scholar::where('status', 'graduated')->count();
-    $totalAmount = \App\Models\Scholar::where('status', 'active')->sum('scholarship_amount');
-    $recentScholars = \App\Models\Scholar::latest()->take(5)->get();
-    $pendingNotifications = \App\Models\Notification::where('status', 'pending')->count();
-
-    // Claim Statistics (for current semester) - simplified: claimed vs not claimed
-    // Semester: August-December = 1st Sem, January-June = 2nd Sem
-    $currentMonth = now()->month;
-    $currentYear = now()->year;
-    $currentSemester = ($currentMonth >= 8 && $currentMonth <= 12) ? 1 : 2;
-    
-    // Count from scholars table (simpler approach)
-    $activeScholarsForClaims = \App\Models\Scholar::where('status', 'active')->get();
-    $claimedCount = 0;
-    $claimedAmount = 0;
-    
-    foreach ($activeScholarsForClaims as $scholar) {
-        $claim = \App\Models\ScholarshipClaim::where('year', $currentYear)
-            ->where('semester', $currentSemester)
-            ->where('claim_status', 'claimed')
-            ->whereHas('student', fn($q) => $q->where('email', $scholar->email))
-            ->first();
-        
-        if ($claim) {
-            $claimedCount++;
-            $claimedAmount += $scholar->scholarship_amount;
-        }
-    }
-    
-    $claimStats = [
-        'claimed' => $claimedCount,
-        'not_claimed' => $activeScholarsForClaims->count() - $claimedCount,
-        'total_claimed_amount' => $claimedAmount,
-        'total' => $activeScholarsForClaims->count(),
-        'current_semester' => $currentSemester,
-        'current_year' => $currentYear,
-    ];
-    $claimStats['current_semester'] = $currentSemester;
-    $claimStats['current_year'] = $currentYear;
-
-    return view('dashboard', compact(
-        'totalScholars',
-        'activeScholars',
-        'graduatedScholars',
-        'totalAmount',
-        'recentScholars',
-        'pendingNotifications',
-        'claimStats'
-    ));
-})->name('dashboard');
+// Admin Dashboard
+Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
 }); // End of protected routes group
 

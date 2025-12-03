@@ -31,6 +31,7 @@
                 <option value="">All Types</option>
                 <option value="sms" {{ request('type') == 'sms' ? 'selected' : '' }}>📱 SMS</option>
                 <option value="email" {{ request('type') == 'email' ? 'selected' : '' }}>✉️ Email</option>
+                <option value="both" {{ request('type') == 'both' ? 'selected' : '' }}>📱✉️ Both</option>
             </select>
         </div>
         <div class="flex-1 min-w-[150px]">
