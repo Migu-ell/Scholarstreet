@@ -203,6 +203,7 @@ class StudentDashboardController extends Controller
                 'semester' => $currentSemester,
             ],
             [
+                'scholarship_id' => 1, // placeholder value
                 'claim_status' => 'claimed',
                 'amount_received' => $scholar->scholarship_amount,
             ]
