@@ -8,17 +8,8 @@
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background-color: #f5f5f5; margin: 0; padding: 20px;">
     <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
 
-        <!-- Header with Logo -->
+        <!-- Header -->
         <div style="text-align: center; padding: 40px 20px 20px;">
-            @php
-                $logoPath = public_path('images/logo.png');
-                $logoData = file_exists($logoPath) ? base64_encode(file_get_contents($logoPath)) : '';
-            @endphp
-            @if($logoData)
-                <img src="data:image/png;base64,{{ $logoData }}" alt="BatState-U Logo" style="width: 100px; height: 100px; margin: 0 auto 20px; border-radius: 50%; object-fit: contain; display: block;">
-            @else
-                <div style="width: 100px; height: 100px; margin: 0 auto 20px; background: #2563eb; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;"><span style="font-size: 50px;">🎓</span></div>
-            @endif
             <h1 style="margin: 0 0 8px; font-size: 28px; color: #1f2937; font-weight: 600;">ScholarStreet</h1>
             <p style="margin: 0; color: #6b7280; font-size: 14px;">Scholarship Management System</p>
         </div>
