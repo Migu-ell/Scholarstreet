@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="page-header">
-        <h1 class="page-title">Hello, {{ $user->name }}! 👋</h1>
+        <h1 class="page-title">Hello, {{ $scholar ? $scholar->full_name : $user->name }}! 👋</h1>
         <p class="page-subtitle">Welcome to your ScholarStreet Dashboard</p>
     </div>
 

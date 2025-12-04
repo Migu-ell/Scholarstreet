@@ -63,14 +63,14 @@ class ScholarController extends Controller
             $sortDir = 'desc';
         }
 
-        // Handle full_name sorting in a DB-agnostic way: sort by last_name then first_name
+        // Handle full_name sorting sort by last_name then first_name
         if ($sortBy === 'full_name') {
             $query->orderBy('last_name', $sortDir)->orderBy('first_name', $sortDir);
         } else {
             $query->orderBy($sortBy, $sortDir);
         }
 
-        // Show 10 per page, preserve query string for pagination links
+        // Show 10 per page
         $scholars = $query->paginate(10)->appends($request->query());
 
         // Get scholarship types from config
@@ -109,23 +109,10 @@ class ScholarController extends Controller
 
         $data = $request->all();
 
-        if (!empty($data['address'])) {
-    $locationData = $this->geocodingService->geocodeAddress($data['address']);
-    Log::info('Geocoding result:', $locationData); // 👈 add this
-
-    if ($locationData['success']) {
-        $data['latitude'] = $locationData['latitude'];
-        $data['longitude'] = $locationData['longitude'];
-        $data['region'] = $locationData['address_components']['region'];
-        $data['city'] = $locationData['address_components']['city'];
-        $data['province'] = $locationData['address_components']['province'];
-    }
-}
-
-
         // Geocode the address if provided
         if (!empty($data['address'])) {
             $locationData = $this->geocodingService->geocodeAddress($data['address']);
+            Log::info('Geocoding result:', $locationData);
 
             if ($locationData['success']) {
                 $data['latitude'] = $locationData['latitude'];
@@ -136,26 +123,25 @@ class ScholarController extends Controller
             }
         }
 
-    $scholar = Scholar::create($data);
+        $scholar = Scholar::create($data);
 
-        // Auto-create User account for the scholar (email as username, student_id as password)
-        $existingUser = User::where('email', $data['email'])->first();
-        if (!$existingUser) {
-            User::create([
+        // updateOrCreate resets password if scholar was deleted and re-added
+        $user = User::updateOrCreate(
+            ['email' => $data['email']], // Find by email
+            [
                 'name' => $data['email'], // Username is email
-                'email' => $data['email'],
-                'password' => Hash::make($data['student_id']), // Default password is student_id (e.g., 23-30094)
+                'password' => Hash::make($data['student_id']), // Reset password to student_id
                 'user_type' => 'student',
-            ]);
-            Log::info('Auto-created user account for scholar', ['email' => $data['email'], 'student_id' => $data['student_id']]);
-        }
+            ]
+        );
+        Log::info($user->wasRecentlyCreated ? 'Auto-created user account for scholar' : 'Updated existing user account for scholar', ['email' => $data['email'], 'student_id' => $data['student_id']]);
 
         return redirect()->route('scholars.index')->with('success', 'Scholar added successfully! Location data has been automatically geocoded. A student account has been created with email as username and SR-code as default password.');
     }
 
     public function show(Scholar $scholar)
     {
-        // Get notifications that include this scholar (bulk notifications)
+        // Get bulk notifications that include this scholar
         $notifications = \App\Models\Notification::whereJsonContains('recipients', $scholar->id)
             ->orderBy('created_at', 'desc')
             ->take(10)
@@ -301,7 +287,7 @@ class ScholarController extends Controller
         ]);
     }
 
-    /**
+    /** 
      * Bulk graduate scholars
      */
     public function bulkGraduate(Request $request)

@@ -249,17 +249,16 @@ class BulkImportService
                 // Create scholar
                 $scholar = Scholar::create($scholarData);
 
-                // Auto-create User account for the scholar (email as username, student_id as password)
-                $existingUser = User::where('email', $scholarData['email'])->first();
-                if (!$existingUser) {
-                    User::create([
+                //auto create/update scholar acc using updateOrCreate ensures that if scholar was deleted and re-added, the user's password gets reset
+                $user = User::updateOrCreate(
+                    ['email' => $scholarData['email']], // Find by email
+                    [
                         'name' => $scholarData['email'], // Username is email
-                        'email' => $scholarData['email'],
-                        'password' => Hash::make($scholarData['student_id']), // Default password is student_id (e.g., 23-30094)
+                        'password' => Hash::make($scholarData['student_id']), // Reset password to student_id
                         'user_type' => 'student',
-                    ]);
-                    Log::info('Auto-created user account for scholar', ['email' => $scholarData['email'], 'student_id' => $scholarData['student_id']]);
-                }
+                    ]
+                );
+                Log::info($user->wasRecentlyCreated ? 'Auto-created user account for scholar' : 'Updated existing user account for scholar', ['email' => $scholarData['email'], 'student_id' => $scholarData['student_id']]);
 
                 $imported[] = $scholar->id;
             } catch (Exception $e) {
