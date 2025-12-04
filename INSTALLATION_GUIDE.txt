@@ -4,7 +4,7 @@
                               Laravel 12.x + PHP 8.2
 ================================================================================
 
-PREPARED BY: [Group 11]
+PREPARED BY: Group 11
 DATE: December 04, 2025
 
 ================================================================================
@@ -57,7 +57,7 @@ STEP 2: PROJECT FILES SETUP
    ├── resources\
    ├── routes\
    ├── storage\
-   ├── .env.example
+   ├── .env
    ├── artisan
    ├── composer.json
    └── ... (other files)
@@ -125,11 +125,6 @@ In terminal (still in project folder):
 2. Generate application key:
    php artisan key:generate
 
-3. Clear cached configurations:
-   php artisan config:clear
-   php artisan cache:clear
-   php artisan view:clear
-
 --------------------------------------------------------------------------------
 STEP 6: CREATE ADMIN ACCOUNT
 --------------------------------------------------------------------------------
@@ -173,10 +168,19 @@ ADMIN ACCOUNT
 STUDENT ACCOUNT
 --------------------------------------------------------------------------------
    URL:      http://localhost:8000/student/login
-   Method:   Google OAuth (Click "Continue with Google")
-   Requirement: Student's email must be registered in the scholars table
+   
+   Method 1: Google OAuth (Recommended)
+      - Click "Continue with Google"
+      - Must use BSU G Suite account (@g.batstate-u.edu.ph)
+      - Email must be registered in the scholars table
+   
+   Method 2: Username & Password
+      - Username: Student's email
+      - Password: SR-code (default password is the student's SR-code)
+      - Example: Username: 23-00001g.batstate-u.edu.ph, Password: 22-00001
+   
    Role:     Student
-   Access:   Dashboard, Profile, Scholarship Status, Analytics
+   Access:   Dashboard, Profile, Scholarship Status, Claim Button, Analytics
 
 ================================================================================
                               ACCESS POINTS
@@ -194,7 +198,7 @@ STUDENT ACCOUNT
 
 4. Student Dashboard:
    http://localhost:8000/student/dashboard
-   (Requires student Google OAuth login)
+   (Requires student login via Google OAuth or username/password)
 
 ================================================================================
                             SYSTEM FEATURES
@@ -255,6 +259,11 @@ STUDENT PORTAL FEATURES:
    - Total semesters claimed
    - Total amount received
    - Claim history by semester
+
+4. Change Password
+   - Students can change their default password (SR-code)
+   - Click "Change Password" in the navigation bar
+   - Requirements: minimum 5 characters, 1 uppercase, 1 lowercase
 
 ================================================================================
                         COMMON ISSUES & SOLUTIONS

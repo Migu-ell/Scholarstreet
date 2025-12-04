@@ -440,4 +440,5 @@ Route::middleware(['auth', 'student'])->group(function () {
     Route::get('/student/analytics', [StudentDashboardController::class, 'analytics'])->name('student.dashboard.analytics');
     Route::get('/student/years', [StudentDashboardController::class, 'getYears'])->name('student.years');
     Route::post('/student/claim', [StudentDashboardController::class, 'claimScholarship'])->name('student.claim.store');
+    Route::post('/student/password', [StudentDashboardController::class, 'updatePassword'])->name('student.password.update');
 });

@@ -214,4 +214,30 @@ class StudentDashboardController extends Controller
         return redirect()->route('student.dashboard.index')
             ->with('success', "Scholarship claimed successfully for {$semesterLabel}, A.Y. {$currentYear}-" . ($currentYear + 1) . "!");
     }
+
+    /**
+     * Update scholar password.
+     */
+    public function updatePassword(Request $request)
+    {
+        $request->validate([
+            'password' => [
+                'required',
+                'min:5',
+                'confirmed',
+                'regex:/^(?=.*[a-z])(?=.*[A-Z]).+$/'
+            ],
+        ], [
+            'password.regex' => 'Password must have at least 1 uppercase and 1 lowercase letter.',
+            'password.confirmed' => 'Passwords do not match.',
+            'password.min' => 'Password must be at least 5 characters.',
+        ]);
+
+        $user = Auth::user();
+        $user->password = \Illuminate\Support\Facades\Hash::make($request->password);
+        $user->save();
+
+        return redirect()->route('student.dashboard.index')
+            ->with('success', 'Password updated successfully!');
+    }
 }

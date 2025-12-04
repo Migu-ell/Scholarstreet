@@ -298,6 +298,10 @@
                     <i class="fas fa-chart-bar"></i>
                     <span class="hidden md:inline">Analytics</span>
                 </a>
+                <button type="button" onclick="openPasswordModal()" class="nav-link">
+                    <i class="fas fa-key"></i>
+                    <span class="hidden md:inline">Change Password</span>
+                </button>
                 <form action="{{ route('logout') }}" method="POST" class="inline">
                     @csrf
                     <button type="submit" class="nav-link">
@@ -313,6 +317,133 @@
     <div class="container-main">
         @yield('content')
     </div>
+
+    <!-- Change Password Modal -->
+    <div id="passwordModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+        <div style="background: white; border-radius: 12px; padding: 2rem; max-width: 400px; width: 90%; box-shadow: 0 20px 40px rgba(0,0,0,0.2);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3 style="font-size: 1.25rem; font-weight: 700; color: #1F2937; margin: 0;">
+                    <i class="fas fa-key" style="color: #C62828; margin-right: 0.5rem;"></i>
+                    Change Password
+                </h3>
+                <button onclick="closePasswordModal()" style="background: none; border: none; font-size: 1.5rem; color: #6B7280; cursor: pointer;">&times;</button>
+            </div>
+            
+            <form id="changePasswordForm" action="{{ route('student.password.update') }}" method="POST">
+                @csrf
+                <div style="margin-bottom: 1rem;">
+                    <label style="display: block; font-weight: 600; color: #374151; margin-bottom: 0.5rem;">New Password</label>
+                    <input type="password" name="password" id="newPassword" required oninput="checkPasswordRequirements()"
+                        style="width: 100%; padding: 0.75rem; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 1rem;"
+                        placeholder="Enter new password">
+                </div>
+                
+                <div style="margin-bottom: 1rem;">
+                    <label style="display: block; font-weight: 600; color: #374151; margin-bottom: 0.5rem;">Confirm Password</label>
+                    <input type="password" name="password_confirmation" id="confirmPassword" required oninput="checkPasswordRequirements()"
+                        style="width: 100%; padding: 0.75rem; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 1rem;"
+                        placeholder="Confirm new password">
+                </div>
+                
+                <div id="passwordRequirements" style="background: #F3F4F6; padding: 0.75rem; border-radius: 8px; margin-bottom: 1.5rem;">
+                    <p style="font-size: 0.8rem; color: #6B7280; margin: 0 0 0.5rem 0; font-weight: 600;">Password Requirements:</p>
+                    <div id="reqLength" style="font-size: 0.8rem; color: #991B1B; margin: 0.25rem 0;">
+                        <i class="fas fa-times-circle"></i> At least 5 characters
+                    </div>
+                    <div id="reqUppercase" style="font-size: 0.8rem; color: #991B1B; margin: 0.25rem 0;">
+                        <i class="fas fa-times-circle"></i> 1 uppercase letter
+                    </div>
+                    <div id="reqLowercase" style="font-size: 0.8rem; color: #991B1B; margin: 0.25rem 0;">
+                        <i class="fas fa-times-circle"></i> 1 lowercase letter
+                    </div>
+                    <div id="reqMatch" style="font-size: 0.8rem; color: #6B7280; margin: 0.25rem 0;">
+                        <i class="fas fa-minus-circle"></i> Passwords match
+                    </div>
+                </div>
+                
+                <div style="display: flex; gap: 0.75rem;">
+                    <button type="button" onclick="closePasswordModal()" 
+                        style="flex: 1; padding: 0.75rem; background: #F3F4F6; color: #374151; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                        Cancel
+                    </button>
+                    <button type="submit" id="submitBtn"
+                        style="flex: 1; padding: 0.75rem; background: linear-gradient(135deg, #C62828 0%, #A91F1F 100%); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; opacity: 0.5;" disabled>
+                        Update Password
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openPasswordModal() {
+            document.getElementById('passwordModal').style.display = 'flex';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('confirmPassword').value = '';
+            resetRequirements();
+        }
+        
+        function closePasswordModal() {
+            document.getElementById('passwordModal').style.display = 'none';
+        }
+        
+        function resetRequirements() {
+            setRequirement('reqLength', false);
+            setRequirement('reqUppercase', false);
+            setRequirement('reqLowercase', false);
+            document.getElementById('reqMatch').innerHTML = '<i class="fas fa-minus-circle"></i> Passwords match';
+            document.getElementById('reqMatch').style.color = '#6B7280';
+            document.getElementById('submitBtn').disabled = true;
+            document.getElementById('submitBtn').style.opacity = '0.5';
+        }
+        
+        function setRequirement(id, met) {
+            const el = document.getElementById(id);
+            const text = el.textContent.replace(/^[✓✗]\s*/, '').replace(/^.*circle\s*/, '');
+            if (met) {
+                el.innerHTML = '<i class="fas fa-check-circle"></i> ' + text.trim();
+                el.style.color = '#166534';
+            } else {
+                el.innerHTML = '<i class="fas fa-times-circle"></i> ' + text.trim();
+                el.style.color = '#991B1B';
+            }
+        }
+        
+        function checkPasswordRequirements() {
+            const password = document.getElementById('newPassword').value;
+            const confirm = document.getElementById('confirmPassword').value;
+            
+            const hasLength = password.length >= 5;
+            const hasUpper = /[A-Z]/.test(password);
+            const hasLower = /[a-z]/.test(password);
+            const matches = password === confirm && password.length > 0;
+            
+            setRequirement('reqLength', hasLength);
+            setRequirement('reqUppercase', hasUpper);
+            setRequirement('reqLowercase', hasLower);
+            
+            const matchEl = document.getElementById('reqMatch');
+            if (confirm.length === 0) {
+                matchEl.innerHTML = '<i class="fas fa-minus-circle"></i> Passwords match';
+                matchEl.style.color = '#6B7280';
+            } else if (matches) {
+                matchEl.innerHTML = '<i class="fas fa-check-circle"></i> Passwords match';
+                matchEl.style.color = '#166534';
+            } else {
+                matchEl.innerHTML = '<i class="fas fa-times-circle"></i> Passwords match';
+                matchEl.style.color = '#991B1B';
+            }
+            
+            const allMet = hasLength && hasUpper && hasLower && matches;
+            document.getElementById('submitBtn').disabled = !allMet;
+            document.getElementById('submitBtn').style.opacity = allMet ? '1' : '0.5';
+        }
+        
+        // Close modal when clicking outside
+        document.getElementById('passwordModal').addEventListener('click', function(e) {
+            if (e.target === this) closePasswordModal();
+        });
+    </script>
 
     @stack('scripts')
 </body>
