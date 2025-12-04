@@ -406,64 +406,6 @@ Route::get('/analytics/claims/export', function () {
     return $pdf->download("claims_report_{$currentYear}_{$currentSemester}.pdf");
 })->name('analytics.claims.export');
 
-// Bulk update claims status
-Route::post('/claims/bulk-update', function () {
-    $scholarIds = request('scholar_ids', []);
-    $status = request('status');
-    $year = request('year', now()->year);
-    
-    // Semester: August-December = 1st Sem, January-June = 2nd Sem
-    $currentMonth = now()->month;
-    $defaultSemester = ($currentMonth >= 8 && $currentMonth <= 12) ? 1 : 2;
-    $semester = request('semester', $defaultSemester);
-    
-    if (empty($scholarIds) || !in_array($status, ['claimed', 'not_claimed'])) {
-        return response()->json(['success' => false, 'message' => 'Invalid request']);
-    }
-    
-    $updated = 0;
-    
-    foreach ($scholarIds as $scholarId) {
-        $scholar = \App\Models\Scholar::find($scholarId);
-        if (!$scholar) continue;
-        
-        // Find or get user by email
-        $user = \App\Models\User::where('email', $scholar->email)->first();
-        
-        if (!$user) {
-            // Create user record if doesn't exist (for claim tracking)
-            $user = \App\Models\User::create([
-                'name' => $scholar->full_name,
-                'email' => $scholar->email,
-                'password' => bcrypt('temporary'),
-                'user_type' => 'student',
-            ]);
-        }
-        
-        // Update or create claim record (scholarship_id defaults to 1)
-        \App\Models\ScholarshipClaim::updateOrCreate(
-            [
-                'student_id' => $user->id,
-                'year' => $year,
-                'semester' => $semester,
-            ],
-            [
-                'scholarship_id' => 1,
-                'claim_status' => $status,
-                'amount_received' => $status === 'claimed' ? $scholar->scholarship_amount : null,
-            ]
-        );
-        
-        $updated++;
-    }
-    
-    return response()->json([
-        'success' => true,
-        'message' => "Updated {$updated} scholar(s)",
-        'updated' => $updated
-    ]);
-})->name('claims.bulk-update');
-
 // Notification Routes - Specific routes MUST come before the resource route
 Route::get('notifications/sms-balance', [NotificationController::class, 'checkSMSBalance'])->name('notifications.sms-balance');
 Route::post('notifications/bulk/delete', [NotificationController::class, 'bulkDelete'])->name('notifications.bulk-delete');
@@ -497,4 +439,5 @@ Route::middleware(['auth', 'student'])->group(function () {
     Route::get('/student/dashboard', [StudentDashboardController::class, 'index'])->name('student.dashboard.index');
     Route::get('/student/analytics', [StudentDashboardController::class, 'analytics'])->name('student.dashboard.analytics');
     Route::get('/student/years', [StudentDashboardController::class, 'getYears'])->name('student.years');
+    Route::post('/student/claim', [StudentDashboardController::class, 'claimScholarship'])->name('student.claim.store');
 });

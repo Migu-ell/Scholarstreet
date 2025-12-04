@@ -29,12 +29,14 @@ class StudentDashboardController extends Controller
                 'claims' => collect([]),
                 'currentYear' => now()->year,
                 'currentSemester' => now()->month <= 6 ? 1 : 2,
+                'currentClaim' => null,
             ]);
         }
 
-        // Get current year and semester
+        // Get current year and semester aug-dec=1st sem jan-june=2nd sem
+        $currentMonth = now()->month;
         $currentYear = now()->year;
-        $currentSemester = now()->month <= 6 ? 1 : 2;
+        $currentSemester = ($currentMonth >= 8 && $currentMonth <= 12) ? 1 : 2;
 
         // Get notifications for this scholar where they are in recipients JSON
         $notifications = Notification::where('status', 'sent')
@@ -43,7 +45,13 @@ class StudentDashboardController extends Controller
             ->take(10)
             ->get();
 
-        // Get scholarship claims for this student if claims table is being used
+        // Get current semester claim status
+        $currentClaim = ScholarshipClaim::where('student_id', $user->id)
+            ->where('year', $currentYear)
+            ->where('semester', $currentSemester)
+            ->first();
+
+        // Get all scholarship claims for this student
         $claims = collect([]);
         try {
             $claims = ScholarshipClaim::where('student_id', $user->id)
@@ -51,7 +59,6 @@ class StudentDashboardController extends Controller
                 ->orderBy('semester', 'desc')
                 ->get();
         } catch (\Exception $e) {
-            // table doesn't exist or query failed - return empty collection
             $claims = collect([]);
         }
 
@@ -62,6 +69,7 @@ class StudentDashboardController extends Controller
             'claims' => $claims,
             'currentYear' => $currentYear,
             'currentSemester' => $currentSemester,
+            'currentClaim' => $currentClaim,
         ]);
     }
 
@@ -151,5 +159,58 @@ class StudentDashboardController extends Controller
         }
 
         return response()->json(['years' => $years]);
+    }
+
+    /**
+     * Student claims their scholarship for current semester.
+     */
+    public function claimScholarship(Request $request)
+    {
+        $user = Auth::user();
+        $scholar = Scholar::where('email', $user->email)->first();
+
+        if (!$scholar) {
+            return redirect()->route('student.dashboard.index')
+                ->with('error', 'Scholar record not found.');
+        }
+
+        if ($scholar->status !== 'active') {
+            return redirect()->route('student.dashboard.index')
+                ->with('error', 'Only active scholars can claim scholarships.');
+        }
+
+        // Get current semester (Aug-Dec = 1st Sem, Jan-Jun = 2nd Sem)
+        $currentMonth = now()->month;
+        $currentYear = now()->year;
+        $currentSemester = ($currentMonth >= 8 && $currentMonth <= 12) ? 1 : 2;
+
+        // Check if already claimed
+        $existingClaim = ScholarshipClaim::where('student_id', $user->id)
+            ->where('year', $currentYear)
+            ->where('semester', $currentSemester)
+            ->first();
+
+        if ($existingClaim && $existingClaim->claim_status === 'claimed') {
+            return redirect()->route('student.dashboard.index')
+                ->with('info', 'You have already claimed your scholarship for this semester.');
+        }
+
+        // Create or update claim record
+        ScholarshipClaim::updateOrCreate(
+            [
+                'student_id' => $user->id,
+                'year' => $currentYear,
+                'semester' => $currentSemester,
+            ],
+            [
+                'claim_status' => 'claimed',
+                'amount_received' => $scholar->scholarship_amount,
+            ]
+        );
+
+        $semesterLabel = $currentSemester == 1 ? '1st Semester' : '2nd Semester';
+
+        return redirect()->route('student.dashboard.index')
+            ->with('success', "Scholarship claimed successfully for {$semesterLabel}, A.Y. {$currentYear}-" . ($currentYear + 1) . "!");
     }
 }

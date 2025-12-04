@@ -1,11 +1,11 @@
 ================================================================================
                         SCHOLARSTREET INSTALLATION GUIDE
-                      BSU Scholarship Management System
+                      BSU - Lipa Scholarship Management System
                               Laravel 12.x + PHP 8.2
 ================================================================================
 
-PREPARED BY: [Your Group Name]
-DATE: December 2025
+PREPARED BY: [Group 11]
+DATE: December 04, 2025
 
 ================================================================================
                               PREREQUISITES
@@ -38,7 +38,7 @@ STEP 1: XAMPP SETUP
 2. Run the installer and follow the prompts
 3. Install to default location: C:\xampp
 4. After installation, open XAMPP Control Panel
-5. Start Apache and MySQL services (click "Start" buttons)
+5. Start Apache and MySQL services (click "Start" button)
 
 --------------------------------------------------------------------------------
 STEP 2: PROJECT FILES SETUP
@@ -57,7 +57,6 @@ STEP 2: PROJECT FILES SETUP
    ├── resources\
    ├── routes\
    ├── storage\
-   ├── vendor\
    ├── .env.example
    ├── artisan
    ├── composer.json
@@ -87,19 +86,19 @@ Optional: You may open the .env file to view the settings:
    (DB_PASSWORD is empty - XAMPP default has no password)
 
 --------------------------------------------------------------------------------
-STEP 4: DATABASE SETUP (AUTOMATIC - Laravel Way)
+STEP 4: DATABASE SETUP
 --------------------------------------------------------------------------------
 1. Open XAMPP Control Panel
-2. Ensure MySQL is running (green highlight)
-3. Open Command Prompt or PowerShell
+2. Ensure MySQL and Apache is running (green highlight)
+3. Open VS Code go to File and open folder
 4. Navigate to project folder:
 
-   cd C:\xampp\htdocs\scholarstreet
+   C:\xampp\htdocs\scholarstreet
 
-5. Create database and tables automatically:
+5. Click Terminal then New Terminal, to create database and tables automatically:
 
    ┌─────────────────────────────────────────────────────────────────────────┐
-   │  OPTION A: If database "dbscholarstreet" does NOT exist yet            │
+   │  If database "dbscholarstreet" does NOT exist yet            │
    │                                                                         │
    │  Run this command:                                                      │
    │  php artisan migrate                                                    │
@@ -113,26 +112,15 @@ STEP 4: DATABASE SETUP (AUTOMATIC - Laravel Way)
    │  ✓ Create all required tables                                           │
    └─────────────────────────────────────────────────────────────────────────┘
 
-   ┌─────────────────────────────────────────────────────────────────────────┐
-   │  OPTION B: If you prefer to create database manually first             │
-   │                                                                         │
-   │  1. Open browser: http://localhost/phpmyadmin                           │
-   │  2. Click "New" on the left sidebar                                     │
-   │  3. Database name: dbscholarstreet                                      │
-   │  4. Collation: utf8mb4_general_ci                                       │
-   │  5. Click "Create"                                                      │
-   │  6. Then run: php artisan migrate                                       │
-   └─────────────────────────────────────────────────────────────────────────┘
-
 --------------------------------------------------------------------------------
 STEP 5: INSTALL DEPENDENCIES
 --------------------------------------------------------------------------------
-In Command Prompt/PowerShell (still in project folder):
+In terminal (still in project folder):
 
 1. Install PHP packages:
    composer install
 
-   (Wait 2-5 minutes for download to complete)
+   (Wait a few minutes for download to complete)
 
 2. Generate application key:
    php artisan key:generate
@@ -151,13 +139,13 @@ Run the database seeder to create the default admin account:
 
 This will create:
    - Username: Admin
-   - Email: admin@scholarstreet.com
+   - Email: scholarstreetph@gmail.com
    - Password: scholarship2025
 
 --------------------------------------------------------------------------------
 STEP 7: START THE APPLICATION
 --------------------------------------------------------------------------------
-1. In Command Prompt/PowerShell, run:
+1. In terminal (still in project folder), run:
 
    php artisan serve
 
@@ -188,7 +176,7 @@ STUDENT ACCOUNT
    Method:   Google OAuth (Click "Continue with Google")
    Requirement: Student's email must be registered in the scholars table
    Role:     Student
-   Access:   Dashboard, Profile, Scholarship Status
+   Access:   Dashboard, Profile, Scholarship Status, Analytics
 
 ================================================================================
                               ACCESS POINTS
@@ -216,30 +204,34 @@ ADMIN PANEL FEATURES:
 --------------------------------------------------------------------------------
 1. Dashboard
    - Total scholars count with status breakdown
-   - Interactive charts (by scholarship type, year level, status)
+   - Claim tracking overview (claimed/unclaimed count, progress percentage)
+   - Quick action buttons 
    - Recent scholars list
-   - Quick action buttons
+   
 
 2. Scholar Management
    - Add/Edit/Delete scholars
-   - View scholar profiles with location map
+   - View scholar profiles
    - Filter and search functionality
-   - Export to PDF
+   - Bulk import via CSV
+   - Auto-geocoding of addresses
 
 3. Notifications
    - Send SMS to scholars (via iProg SMS API)
    - Send Email to scholars (via SendGrid API)
+   - Send to individual or bulk recipients
    - Filter by type (SMS/Email) and status (Sent/Failed/Pending)
    - Notification history
 
-4. Analytics
-   - Geographic distribution (OpenStreetMap integration)
+4. Analytics & Reports
+   - Claims Tracking (view-only - students mark their own claims)
+   - Geographic distribution map (OpenStreetMap Nominatim integration)
    - Scholarship statistics
-   - Export reports to PDF
+   - Export reports to PDF/CSV
 
 5. Account Settings
-   - Change username/password
-   - OTP verification for security
+   - Change email, username, password
+   - OTP verification via SMS/Email for security
    - Phone number management
 
 6. Activity Logs
@@ -251,11 +243,18 @@ STUDENT PORTAL FEATURES:
 --------------------------------------------------------------------------------
 1. Dashboard
    - Personal scholarship information
-   - Claim status tracking
+   - Claim scholarship button (students mark their own claims)
+   - Recent notifications
 
-2. Profile View
-   - View personal details
-   - Scholarship status
+2. Scholarship Claim
+   - View current semester claim status
+   - Click "I Have Claimed My Scholarship" to confirm receipt
+   - Claim history tracking
+
+3. Analytics
+   - Total semesters claimed
+   - Total amount received
+   - Claim history by semester
 
 ================================================================================
                         COMMON ISSUES & SOLUTIONS
@@ -306,8 +305,7 @@ Solution:
 ISSUE 6: Styles/CSS not loading properly
 --------------------------------------------------------------------------------
 Solution:
-   - Clear browser cache (Ctrl + Shift + R)
-   - Run: php artisan view:clear
+   - Check internet connection if slow
 
 --------------------------------------------------------------------------------
 ISSUE 7: Port 8000 already in use
@@ -316,72 +314,27 @@ Solution:
    - Use different port: php artisan serve --port=8080
    - Then access: http://localhost:8080
 
-================================================================================
-                          QUICK COMMAND REFERENCE
-================================================================================
-
-Navigate to project folder:
-   cd C:\xampp\htdocs\scholarstreet
-
-Install dependencies:
-   composer install
-
-Create database & tables:
-   php artisan migrate
-
-Create admin account:
-   php artisan db:seed
-
-Start the server:
-   php artisan serve
-
-Clear all caches:
-   php artisan config:clear
-   php artisan cache:clear
-   php artisan view:clear
-
-One-liner setup (after .env is configured):
-   composer install; php artisan key:generate; php artisan migrate; php artisan db:seed; php artisan serve
 
 ================================================================================
-                            TECHNOLOGY STACK
+                          CONTACT & SUPPORT
 ================================================================================
 
-Backend:
-   - Laravel 12.x (PHP Framework)
-   - PHP 8.2
 
-Frontend:
-   - Blade Templates (Laravel templating)
-   - Tailwind CSS (Utility-first CSS)
-   - Alpine.js (Lightweight JavaScript)
-   - Chart.js (Charts and graphs)
+For technical assistance:
+   Email: scholarstreetph@gmail.com
 
-Database:
-   - MySQL (via XAMPP)
-
-External APIs:
-   - SendGrid (Email notifications)
-   - iProg SMS (SMS notifications)
-   - Google OAuth 2.0 (Student authentication)
-   - OpenStreetMap/Nominatim (Geocoding and maps)
-
-Additional Packages:
-   - Spatie Activity Log (Audit logging)
-   - Laravel DomPDF (PDF generation)
-   - Laravel Socialite (OAuth integration)
 
 ================================================================================
                             GROUP MEMBERS
 ================================================================================
 
-1. _________________________________ - _________________________________
 
-2. _________________________________ - _________________________________
+1. Romero, Miguel
 
-3. _________________________________ - _________________________________
+2. Calizo, Daniela
 
-4. _________________________________ - _________________________________
+3. Paulite, Jarell Cyrus
+
 
 ================================================================================
                            END OF INSTALLATION GUIDE

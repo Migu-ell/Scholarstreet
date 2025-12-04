@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('content')
-<div class="p-6" x-data="claimsManager()">
+<div class="p-6">
     <div class="mb-6">
         <div class="flex justify-between items-center flex-wrap gap-4">
             <div>
@@ -233,30 +233,16 @@
     <div class="bg-white rounded-xl shadow overflow-hidden">
         <div class="p-4 border-b flex justify-between items-center">
             <h3 class="text-lg font-semibold text-gray-800">Scholar Claims List</h3>
-            
-            <!-- Bulk Actions -->
-            <div class="flex items-center gap-3" x-show="selectedIds.length > 0" x-transition>
-                <span class="text-sm text-gray-600">
-                    <span x-text="selectedIds.length"></span> selected
-                </span>
-                <button @click="bulkUpdate('claimed')" 
-                        class="px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition">
-                    Mark as Claimed
-                </button>
-                <button @click="bulkUpdate('not_claimed')" 
-                        class="px-3 py-1.5 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition">
-                    Mark as Not Claimed
-                </button>
-            </div>
+            <p class="text-sm text-gray-500">
+                <i class="fas fa-info-circle mr-1"></i>
+                Students mark their own claims from their dashboard
+            </p>
         </div>
 
         <div class="overflow-x-auto">
             <table class="w-full">
                 <thead class="bg-gray-50">
                     <tr>
-                        <th class="px-4 py-3 text-left">
-                            <input type="checkbox" @change="toggleAll($event)" class="rounded border-gray-300">
-                        </th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Student ID</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Course</th>
@@ -269,13 +255,6 @@
                 <tbody class="divide-y divide-gray-200">
                     @forelse($scholars as $scholar)
                         <tr class="hover:bg-gray-50">
-                            <td class="px-4 py-3">
-                                <input type="checkbox" 
-                                       value="{{ $scholar['id'] }}" 
-                                       @change="toggleSelection({{ $scholar['id'] }})"
-                                       :checked="selectedIds.includes({{ $scholar['id'] }})"
-                                       class="scholar-checkbox rounded border-gray-300">
-                            </td>
                             <td class="px-4 py-3 text-sm text-gray-900">{{ $scholar['student_id'] }}</td>
                             <td class="px-4 py-3 text-sm text-gray-900">{{ $scholar['full_name'] }}</td>
                             <td class="px-4 py-3 text-sm text-gray-600">{{ $scholar['course'] ?? '-' }}</td>
@@ -296,7 +275,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-4 py-8 text-center text-gray-500">
+                            <td colspan="7" class="px-4 py-8 text-center text-gray-500">
                                 No scholars found matching the filters
                             </td>
                         </tr>
@@ -305,94 +284,9 @@
             </table>
         </div>
     </div>
-
-    <!-- Loading Overlay -->
-    <div x-show="loading" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-        <div class="bg-white rounded-xl p-6 flex items-center gap-3">
-            <svg class="animate-spin h-6 w-6 text-red-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            <span class="text-gray-700">Updating...</span>
-        </div>
-    </div>
 </div>
 
 <script>
-function claimsManager() {
-    return {
-        selectedIds: [],
-        loading: false,
-        
-        toggleSelection(id) {
-            const index = this.selectedIds.indexOf(id);
-            if (index === -1) {
-                this.selectedIds.push(id);
-            } else {
-                this.selectedIds.splice(index, 1);
-            }
-        },
-        
-        toggleAll(event) {
-            if (event.target.checked) {
-                this.selectedIds = Array.from(document.querySelectorAll('.scholar-checkbox'))
-                    .map(cb => parseInt(cb.value));
-            } else {
-                this.selectedIds = [];
-            }
-            
-            document.querySelectorAll('.scholar-checkbox').forEach(cb => {
-                cb.checked = event.target.checked;
-            });
-        },
-        
-        async bulkUpdate(status) {
-            if (this.selectedIds.length === 0) return;
-            
-            const result = await showConfirm(
-                `Are you sure you want to mark ${this.selectedIds.length} scholar(s) as ${status.replace('_', ' ')}?`,
-                'Confirm Status Update',
-                'Yes, Update',
-                'Cancel',
-                'question'
-            );
-            
-            if (!result.isConfirmed) return;
-            
-            this.loading = true;
-            
-            try {
-                const response = await fetch('{{ route("claims.bulk-update") }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    },
-                    body: JSON.stringify({
-                        scholar_ids: this.selectedIds,
-                        status: status,
-                        year: {{ $currentYear }},
-                        semester: {{ $currentSemester }}
-                    })
-                });
-                
-                const data = await response.json();
-                
-                if (data.success) {
-                    window.location.reload();
-                } else {
-                    showError(data.message || 'Failed to update', 'Update Failed');
-                }
-            } catch (error) {
-                console.error('Error:', error);
-                showError('An error occurred while updating', 'Error');
-            } finally {
-                this.loading = false;
-            }
-        }
-    }
-}
-
 // Initialize Chart
 document.addEventListener('DOMContentLoaded', function() {
     const ctx = document.getElementById('claimPieChart');

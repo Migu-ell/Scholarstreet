@@ -78,6 +78,75 @@
             </div>
         </div>
 
+        <!-- Scholarship Claim Section -->
+        @if($scholar->status === 'active')
+        <div class="card mb-6">
+            <h2 style="font-size: 1.25rem; font-weight: 700; color: #1F2937; margin-bottom: 1rem;">
+                <i class="fas fa-hand-holding-usd text-red-600 mr-2"></i>Scholarship Claim
+            </h2>
+            
+            @php
+                $semesterLabel = $currentSemester == 1 ? '1st Semester' : '2nd Semester';
+                $academicYear = $currentYear . '-' . ($currentYear + 1);
+            @endphp
+            
+            <div class="p-4 rounded-lg" style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border: 1px solid #f59e0b;">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div>
+                        <p class="text-amber-800 font-semibold text-lg">{{ $semesterLabel }}, A.Y. {{ $academicYear }}</p>
+                        <p class="text-amber-700 text-sm mt-1">
+                            @if($currentClaim && $currentClaim->claim_status === 'claimed')
+                                <i class="fas fa-check-circle text-green-600 mr-1"></i>
+                                You have claimed your scholarship for this semester.
+                            @else
+                                <i class="fas fa-info-circle mr-1"></i>
+                                Have you received your scholarship allowance? Click the button to confirm.
+                            @endif
+                        </p>
+                    </div>
+                    
+                    <div>
+                        @if($currentClaim && $currentClaim->claim_status === 'claimed')
+                            <span class="inline-flex items-center px-4 py-2 bg-green-100 text-green-800 rounded-lg font-semibold">
+                                <i class="fas fa-check-circle mr-2"></i>Claimed
+                            </span>
+                        @else
+                            <form id="claimForm" action="{{ route('student.claim.store') }}" method="POST">
+                                @csrf
+                                <button type="button" onclick="confirmClaim()" class="inline-flex items-center px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition shadow-lg hover:shadow-xl">
+                                    <i class="fas fa-check mr-2"></i>I Have Claimed My Scholarship
+                                </button>
+                            </form>
+                            <script>
+                            function confirmClaim() {
+                                Swal.fire({
+                                    title: 'Confirm Scholarship Claim',
+                                    html: 'Are you sure you have received your scholarship allowance of <strong>₱{{ number_format($scholar->scholarship_amount, 2) }}</strong> for <strong>{{ $semesterLabel }}</strong>?',
+                                    icon: 'question',
+                                    showCancelButton: true,
+                                    confirmButtonColor: '#16a34a',
+                                    cancelButtonColor: '#6b7280',
+                                    confirmButtonText: 'Yes, I Have Claimed It',
+                                    cancelButtonText: 'Cancel'
+                                }).then((result) => {
+                                    if (result.isConfirmed) {
+                                        document.getElementById('claimForm').submit();
+                                    }
+                                });
+                            }
+                            </script>
+                        @endif
+                    </div>
+                </div>
+            </div>
+            
+            <p class="text-xs text-gray-500 mt-3">
+                <i class="fas fa-info-circle mr-1"></i>
+                Only click "I Have Claimed" after you have actually received your scholarship allowance.
+            </p>
+        </div>
+        @endif
+
         <!-- Recent Notifications -->
         <div class="card" x-data="{ expanded: false }">
             <div class="flex items-center justify-between mb-4">
