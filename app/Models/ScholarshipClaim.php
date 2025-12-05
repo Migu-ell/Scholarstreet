@@ -36,7 +36,7 @@ class ScholarshipClaim extends Model
             ->setDescriptionForEvent(function(string $eventName) {
                 $scholarName = $this->getScholarName();
                 $scholarshipName = $this->getScholarshipName();
-                
+
                 if ($eventName === 'created') {
                     return "Claim created for {$scholarName} ({$scholarshipName})";
                 } elseif ($eventName === 'updated') {
@@ -48,18 +48,18 @@ class ScholarshipClaim extends Model
                 return "Scholarship claim was {$eventName}";
             });
     }
-    
+
     /**
      * Get scholar name safely
      */
     protected function getScholarName(): string
     {
         try {
-            // Prefer scholar record full_name, then user name
+            // Prefer scholar record fullname, then username
             if ($this->student?->scholar?->full_name) {
                 return $this->student->scholar->full_name;
             }
-            // Fallback to user name
+            // Fallback to username
             if ($this->student?->name && !str_contains($this->student->name, '@')) {
                 return $this->student->name;
             }
@@ -68,7 +68,7 @@ class ScholarshipClaim extends Model
             return 'Scholar';
         }
     }
-    
+
     /**
      * Get scholarship name from scholar record
      */

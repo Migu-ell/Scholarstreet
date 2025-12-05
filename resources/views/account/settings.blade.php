@@ -372,7 +372,7 @@
             <div class="section-icon password"><i class="fas fa-lock"></i></div>
             <div class="section-title">
                 <h3>Change Password</h3>
-                <p>Requires SMS verification</p>
+                <p>{{ session('logged_in_via_otp') ? 'You logged in via OTP - set a new password' : 'Requires SMS verification' }}</p>
             </div>
             <i class="fas fa-chevron-down section-toggle"></i>
         </div>
@@ -380,10 +380,12 @@
             <form action="{{ route('account.password-change') }}" method="POST" class="section-form">
                 @csrf
                 <div class="form-row">
+                    @if(!session('logged_in_via_otp'))
                     <div class="form-group">
                         <label>Current Password</label>
                         <input type="password" name="current_password" class="form-input" placeholder="Current password" required>
                     </div>
+                    @endif
                     <div class="form-group">
                         <label>New Password</label>
                         <input type="password" name="new_password" class="form-input" placeholder="Min 8 characters" required>
@@ -395,6 +397,13 @@
                         <input type="password" name="new_password_confirmation" class="form-input" placeholder="Confirm new password" required>
                     </div>
                 </div>
+                @if(session('logged_in_via_otp'))
+                <div style="background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 12px; margin-bottom: 16px;">
+                    <p style="color: #92400e; font-size: 13px; margin: 0;">
+                        <i class="fas fa-info-circle"></i> You logged in via OTP. Please set a new password now.
+                    </p>
+                </div>
+                @endif
                 <div class="form-actions">
                     <button type="submit" class="btn btn-primary"><i class="fas fa-key"></i> Request Change</button>
                 </div>

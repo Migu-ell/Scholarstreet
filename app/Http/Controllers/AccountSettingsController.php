@@ -70,15 +70,23 @@ class AccountSettingsController extends Controller
 
     public function requestPasswordChange(Request $request)
     {
-        $request->validate([
-            'current_password' => 'required',
-            'new_password' => 'required|string|min:8|confirmed'
-        ]);
-
         $admin = Auth::user();
+        $loggedInViaOtp = Session::get('logged_in_via_otp', false);
 
-        if (!Hash::check($request->current_password, $admin->password)) {
-            return back()->withErrors(['current_password' => 'Current password is incorrect.']);
+        // If logged in via OTP, current password is not required
+        if ($loggedInViaOtp) {
+            $request->validate([
+                'new_password' => 'required|string|min:8|confirmed'
+            ]);
+        } else {
+            $request->validate([
+                'current_password' => 'required',
+                'new_password' => 'required|string|min:8|confirmed'
+            ]);
+
+            if (!Hash::check($request->current_password, $admin->password)) {
+                return back()->withErrors(['current_password' => 'Current password is incorrect.']);
+            }
         }
 
         if (!$admin->phone_number) {
@@ -160,7 +168,7 @@ class AccountSettingsController extends Controller
         } elseif ($purpose === 'password_change') {
             $newPassword = Session::get('pending_password_change');
             $admin->update(['password' => Hash::make($newPassword)]);
-            Session::forget(['pending_password_change', 'otp_purpose']);
+            Session::forget(['pending_password_change', 'otp_purpose', 'logged_in_via_otp']);
 
             return redirect()->route('account.settings')->with('success', 'Password changed successfully!');
 

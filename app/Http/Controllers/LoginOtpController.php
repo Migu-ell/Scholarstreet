@@ -97,9 +97,14 @@ class LoginOtpController extends Controller
         // Log the user in
         Auth::loginUsingId($user->id);
 
+        // Mark that user logged in via OTP for password change without current password
+        Session::put('logged_in_via_otp', true);
+
         // Clear session markers
         Session::forget(['otp_login_user', 'otp_purpose']);
 
-        return redirect()->route('dashboard');
+        // Redirect to settings so they can set a new password
+        return redirect()->route('account.settings')
+            ->with('warning', 'You logged in via OTP. Please set a new password.');
     }
 }
